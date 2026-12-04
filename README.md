@@ -14,6 +14,10 @@
 </p>
 
 <p align="center">
+  <a href="https://zxcvresque.github.io/Keeps/"><b>Website</b></a> · <a href="https://zxcvresque.github.io/Keeps/#try"><b>Try it in your browser</b></a> · <a href="#-quick-start"><b>Quick start</b></a> · <a href="#-run-it-on-a-server-vps"><b>Run it on a server</b></a>
+</p>
+
+<p align="center">
   <code>#telegram</code> <code>#saved-messages</code> <code>#forum-topics</code> <code>#inbox-zero</code> <code>#local-first</code> <code>#keyboard-first</code>
 </p>
 
@@ -72,11 +76,13 @@ Open **http://127.0.0.1:5317**. The first run walks you through it:
 
 ### Try it without an account
 
+Open the **[online demo](https://zxcvresque.github.io/Keeps/#try)**: the real interface in your browser, with made-up chats. Nothing to install, nothing sent anywhere.
+
+Or locally, with a fake Telegram:
+
 ```bash
 bun run demo
 ```
-
-Synthetic chats and a fake Telegram, so you can safely click around.
 
 ## 🛠️ Local setups
 
@@ -87,7 +93,8 @@ Synthetic chats and a fake Telegram, so you can safely click around.
 | **Develop** API | `bun run dev` | http://127.0.0.1:5317 |
 | **Develop** UI with hot reload | `bun run dev:ui` (alongside `dev`) | http://localhost:5173 |
 | **Other port** | `PORT=5318 bun start` | http://127.0.0.1:5318 |
-| **Landing page** | `python3 landing/build.py` → open `landing/keeps.html` | file / any static server |
+| **Website + online demo** | `bun run site` → serve `dist-site/` | any static server |
+| **Welcome screen** | `python3 landing/build.py` → open `landing/keeps.html` | file / any static server |
 
 **Desktop shortcut:** on macOS, a `.command` file containing `cd /path/to/Keeps && bun start`; on Windows, a `Keeps.bat` file containing `cd /d C:\path\to\Keeps && bun start`. Double-click it to start Keeps, and the browser opens by itself.
 
