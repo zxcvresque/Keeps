@@ -12,7 +12,8 @@
     "build": "vite build",
     "test": "bun test",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "demo": "vite build && bun run server/main.ts --demo"
+    "demo": "vite build && bun run server/main.ts --demo",
+    "site": "bun site/build.ts"
   },
   "dependencies": {
     "@mtcute/bun": "^0.32.8",

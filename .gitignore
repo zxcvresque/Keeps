@@ -25,3 +25,4 @@ docs/logo/
 
 # Server settings written by deploy/install.sh (holds tokens)
 .deploy/
+dist-site/

@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keeps · Your Telegram Saved Messages, sorted</title>
+<meta name="description" content="Keeps sorts your Telegram Saved Messages into the topics of your own group, one quick decision at a time. Free, open source, lightweight, and it runs on your own device.">
+<meta property="og:title" content="Keeps · Your Telegram Saved Messages, sorted">
+<meta property="og:description" content="Sort a messy Saved Messages backlog into topics. Every move is checked, everything can be undone. Free, open source, runs on your device.">
+<meta property="og:image" content="assets/og.png">
+<meta name="theme-color" content="#f3f8f2">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<style>
+@font-face{font-family:Geist;src:url(assets/Geist-Variable.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Geist Mono';src:url(assets/GeistMono-Variable.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{
+  --bg:#f3f8f2; --bg2:#eaf3ea; --card:#ffffff; --ink:#15231b; --ink2:#43554a; --ink3:#56675c;
+  --line:rgba(43,58,50,.12); --line2:rgba(43,58,50,.2); --mint:#7fe3a6; --mintD:#3fbf74; --lime:#c6f7a1; --sun:#ffd84a; --mark:#d4f7bd;
+  --shadow:0 1px 2px rgba(31,52,40,.05),0 8px 24px -12px rgba(31,52,40,.14);
+  --shadow2:0 1px 2px rgba(31,52,40,.06),0 24px 60px -24px rgba(31,52,40,.28);
+  --r:18px; --max:1180px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 Geist,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:inherit}
+img,svg{display:block;max-width:100%}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+.mono{font-family:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+h1,h2,h3{margin:0;letter-spacing:-.03em;line-height:1.05;font-weight:750;text-wrap:balance}
+p{text-wrap:pretty}
+mark{background:linear-gradient(transparent 58%,var(--mark) 58%,var(--mark) 92%,transparent 92%);color:inherit;padding:0 .06em}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:500 12.5px/1 'Geist Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.eyebrow::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--mint);box-shadow:0 0 0 3px rgba(127,227,166,.28);transform:rotate(45deg)}
+
+/* iso grid: hairlines at 30°, very faint */
+.grid-bg{background-image:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='69.28' height='40' viewBox='0 0 69.28 40'%3E%3Cpath d='M0 20 34.64 0 69.28 20 34.64 40Z' fill='none' stroke='%232b3a32' stroke-opacity='.06' stroke-width='1'/%3E%3C/svg%3E");background-size:69.28px 40px}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
+.nav.scrolled{border-bottom-color:var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:18px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:19px;letter-spacing:-.02em}
+.brand img{width:30px;height:30px}
+.nav nav{display:flex;gap:4px;margin-left:auto}
+.nav nav a{text-decoration:none;color:var(--ink2);font-size:15px;padding:8px 12px;border-radius:10px}
+.nav nav a:hover{background:rgba(43,58,50,.06);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;font:600 15px/1 Geist,sans-serif;text-decoration:none;cursor:pointer;border:1px solid var(--line2);background:var(--card);color:var(--ink);box-shadow:0 1px 1px rgba(31,52,40,.05);transition:transform .15s,box-shadow .15s,background .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.btn.primary{background:linear-gradient(180deg,#8ff0b4,var(--mint));border-color:rgba(46,140,86,.35);color:#0f2a1b}
+.btn.sm{height:38px;padding:0 14px;font-size:14px;border-radius:10px}
+.btn svg{width:18px;height:18px}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding:64px 0 40px}
+.hero .wrap{display:grid;grid-template-columns:1.02fr 1fr;gap:40px;align-items:center}
+.hero h1{font-size:clamp(44px,6.4vw,80px)}
+.hero .lede{font-size:clamp(17px,1.6vw,20px);color:var(--ink2);max-width:33em;margin:22px 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.chip{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.7);border:1px solid var(--line);font-size:13.5px;color:var(--ink2)}
+.chip b{color:var(--ink);font-weight:650}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--mintD);display:block}
+.hero-art{position:relative}
+.hero-art img{width:100%;height:auto;filter:drop-shadow(0 30px 40px rgba(31,52,40,.06))}
+
+/* sections */
+section{padding:88px 0}
+.head{max-width:720px;margin-bottom:44px}
+.head h2{font-size:clamp(34px,4.2vw,52px);margin-top:14px}
+.head p{color:var(--ink2);font-size:18px;margin:16px 0 0}
+.center{text-align:center;margin-left:auto;margin-right:auto}
+
+/* facts strip */
+.facts{padding:8px 0 24px}
+.facts .row{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.fact{padding:22px 24px;border-left:1px solid var(--line)}
+.fact:first-child{border-left:0}
+.fact b{display:block;white-space:nowrap;font-size:30px;letter-spacing:-.03em;font-weight:750}
+.fact span{color:var(--ink3);font-size:14.5px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.step{padding:14px 14px 24px;position:relative}
+.step .art{border-radius:12px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;display:grid;place-items:center}
+.step .art img{width:62%;height:auto}
+.step .n{position:absolute;top:24px;left:24px;font:600 12px/1 'Geist Mono',monospace;color:var(--ink2);background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.step h3{font-size:21px;margin:20px 10px 8px;letter-spacing:-.02em}
+.step p{margin:0 10px;color:var(--ink2);font-size:15.5px}
+
+/* try */
+.try{background:linear-gradient(180deg,var(--bg),var(--bg2))}
+.tabs{display:inline-flex;padding:4px;gap:4px;background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:12px;margin-bottom:22px}
+.tabs button{appearance:none;border:0;background:transparent;font:600 14.5px/1 Geist,sans-serif;color:var(--ink2);height:36px;padding:0 16px;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.tabs button svg{width:16px;height:16px}
+.tabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(31,52,40,.1),0 0 0 1px var(--line)}
+.stage{display:grid;place-items:center}
+.browser{width:100%;border-radius:16px;overflow:hidden;background:#fff;border:1px solid var(--line2);box-shadow:var(--shadow2)}
+.browser .bar{height:42px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line);background:#fbfcfb}
+.browser .bar i{width:11px;height:11px;border-radius:50%;background:#e4e9e6;display:block}
+.browser .bar span{margin:0 auto;font:500 12.5px/1 'Geist Mono',monospace;color:var(--ink3);background:#f1f4f2;border:1px solid var(--line);border-radius:8px;padding:6px 14px}
+.browser iframe{display:block;width:100%;height:min(760px,78vh);border:0;background:#fff}
+.phone{width:min(392px,100%);border-radius:52px;padding:12px;background:#fbfcfb;border:1px solid var(--line2);box-shadow:var(--shadow2),inset 0 0 0 1px #fff}
+.phone .screen{border-radius:41px;overflow:hidden;border:1px solid var(--line);background:#fff;position:relative}
+.phone .screen::before{content:"";position:absolute;top:10px;left:50%;transform:translateX(-50%);width:96px;height:26px;border-radius:14px;background:#15231b;z-index:2;opacity:.92}
+.phone iframe{display:block;width:100%;height:min(800px,80vh);border:0}
+.note{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;margin-top:22px;color:var(--ink3);font-size:14.5px}
+.note span{display:inline-flex;align-items:center;gap:8px}
+kbd{font:600 12px/1 'Geist Mono',monospace;color:var(--ink);background:#fff;border:1px solid var(--line2);border-bottom-width:2px;border-radius:6px;padding:4px 7px}
+[hidden]{display:none!important}
+
+/* features */
+.features{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.features>*,.setup>*,.steps>*{min-width:0}
+.feat{grid-column:span 2}
+.feat{padding:22px}
+.feat .ico{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(160deg,#f3fcf5,#e3f6e8);border:1px solid var(--line);margin-bottom:16px}
+.feat .ico svg{width:22px;height:22px;stroke:#2c7a4e;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.feat h3{font-size:18px;letter-spacing:-.015em;margin-bottom:8px}
+.feat p{margin:0;color:var(--ink2);font-size:15px;line-height:1.55}
+.feat.big{grid-column:span 3;display:grid;grid-template-columns:1fr 150px;gap:18px;align-items:center}
+.feat.big img{width:150px;height:150px;border-radius:14px;border:1px solid var(--line)}
+.feat.big h3{font-size:22px}
+
+/* setup */
+.setup{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.box{padding:26px}
+.box h3{font-size:22px;margin:14px 0 6px}
+.box > p{color:var(--ink2);margin:0 0 18px;font-size:15.5px}
+.code{position:relative;background:#f6f9f6;border:1px solid var(--line);border-radius:12px;padding:14px 48px 14px 16px;margin:10px 0;font:500 13.5px/1.6 'Geist Mono',monospace;color:#1d3326;overflow-x:auto;white-space:pre}
+.code .c{color:#7f9186}
+.copy{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;display:grid;place-items:center;color:var(--ink2)}
+.copy svg{width:15px;height:15px}
+.copy.ok{color:var(--mintD)}
+.list{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.list li{position:relative;padding-left:28px;font-size:15px;color:var(--ink2)}
+.list li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;border-radius:6px;background:var(--mint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f2a1b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/12px no-repeat}
+.tag{display:inline-flex;font:600 11.5px/1 'Geist Mono',monospace;letter-spacing:.05em;text-transform:uppercase;padding:6px 8px;border-radius:7px;background:var(--bg2);border:1px solid var(--line);color:var(--ink2)}
+
+/* faq */
+.faq{max-width:820px;margin:0 auto;display:grid;gap:10px}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 1px rgba(31,52,40,.04)}
+.faq summary{list-style:none;cursor:pointer;padding:18px 54px 18px 22px;font-weight:620;font-size:17px;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";position:absolute;right:20px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:6px;border:1px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2343554a' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M12 6v12M6 12h12'/%3E%3C/svg%3E") center/12px no-repeat;transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{margin:0;padding:0 22px 20px;color:var(--ink2);font-size:15.5px}
+
+/* footer */
+footer{padding:56px 0 64px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;color:var(--ink3);font-size:14.5px}
+footer a{color:var(--ink2)}
+
+/* end cta */
+.end{padding:20px 0 96px}
+.end .card{padding:44px;display:grid;grid-template-columns:1fr 220px;gap:30px;align-items:center;overflow:hidden}
+.end h2{font-size:clamp(30px,3.6vw,44px)}
+.end p{color:var(--ink2);margin:14px 0 24px}
+.end img{width:220px;height:220px;border-radius:18px;border:1px solid var(--line)}
+
+/* motion: rise in */
+.js .rise{opacity:0;transform:translateY(14px);transition:opacity .6s cubic-bezier(.2,.7,.2,1),transform .6s cubic-bezier(.2,.7,.2,1)}
+.js .rise.in{opacity:1;transform:none}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.hero-art img{animation:float 7s ease-in-out infinite}
+
+@media (max-width:980px){
+  .hero .wrap{grid-template-columns:1fr}
+  .hero-art{max-width:620px}
+  .features{grid-template-columns:repeat(2,1fr)}
+  .feat{grid-column:auto}
+  .feat.big{grid-column:span 2}
+  .setup{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+  section{padding:64px 0}
+  .nav nav a:not(.keep){display:none}
+  .facts .row{grid-template-columns:1fr 1fr}
+  .fact:nth-child(3){border-left:0}
+  .fact:nth-child(n+3){border-top:1px solid var(--line)}
+  .steps{grid-template-columns:1fr}
+  .features{grid-template-columns:1fr}
+  .fact{padding:18px}
+  .fact b{font-size:24px}
+  .feat.big{grid-column:auto;grid-template-columns:1fr 96px}
+  .feat.big img{width:96px;height:96px}
+  .end .card{grid-template-columns:1fr;padding:28px}
+  .end img{width:140px;height:140px}
+  .tabs{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="nav" id="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/favicon.svg" alt=""> Keeps</a>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#try" class="keep">Try it</a>
+      <a href="#features">Features</a>
+      <a href="#setup">Setup</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn sm" href="https://github.com/zxcvresque/Keeps" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      GitHub
+    </a>
+  </div>
+</header>
+
+<main>
+<div class="hero grid-bg">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Free · open source · for Telegram</span>
+      <h1 style="margin-top:18px">Your Saved Messages, <mark>sorted.</mark></h1>
+      <p class="lede">Keeps files your Telegram Saved Messages into the topics of your own group, one quick decision at a time. Every move is checked before anything leaves Saved, and every step can be undone.</p>
+      <div class="cta">
+        <a class="btn primary" href="#try">Try it in your browser
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn" href="#setup">Set it up in 2 minutes</a>
+      </div>
+      <div class="chips">
+        <span class="chip"><i></i><b>~90 MB</b> of RAM</span>
+        <span class="chip"><i></i>Runs on <b>your</b> device</span>
+        <span class="chip"><i></i>No account with us</span>
+        <span class="chip"><i></i><b>MIT</b> licensed</span>
+      </div>
+    </div>
+    <div class="hero-art"><img src="assets/hero.svg" alt="An inbox tray of saved messages, with cards flying into topic folders" width="600" height="350"></div>
+  </div>
+</div>
+
+<div class="facts">
+  <div class="wrap">
+    <div class="row rise">
+      <div class="fact"><b>1 key</b><span>per decision: move, keep, skip or delete</span></div>
+      <div class="fact"><b>5 checks</b><span>on every copy before Saved is touched</span></div>
+      <div class="fact"><b>~90 MB</b><span>of RAM, a few MB of data on disk</span></div>
+      <div class="fact"><b>1 command</b><span>to run it, on a laptop or a VPS</span></div>
+    </div>
+  </div>
+</div>
+
+<section id="how">
+  <div class="wrap">
+    <div class="head rise">
+      <span class="eyebrow">What Keeps is</span>
+      <h2>Thousands of saves. One calm place to <mark>decide.</mark></h2>
+      <p>Saved Messages turns into a drawer you never open: links, files, photos and notes, all in one long scroll. Keeps shows them one at a time, suggests where each belongs, and moves it into a topic of a forum group that's yours. You make every call.</p>
+    </div>
+    <div class="steps">
+      <article class="card step rise"><span class="n">01</span>
+        <div class="art" style="background:#f4f6ee"><img src="assets/box.svg" alt=""></div>
+        <h3>Sign in, on your own device</h3>
+        <p>Keeps runs on your computer or your own server. You sign in to Telegram there, and it reads your Saved Messages. Nothing passes through anyone else.</p>
+      </article>
+      <article class="card step rise"><span class="n">02</span>
+        <div class="art" style="background:#eef7ee"><img src="assets/tray.svg" alt=""></div>
+        <h3>Decide, one message at a time</h3>
+        <p>Press a number, swipe on your phone, or take the suggestion. Keep it, skip it, delete it. Pick several at once when they belong together.</p>
+      </article>
+      <article class="card step rise"><span class="n">03</span>
+        <div class="art" style="background:#eef6ee"><img src="assets/topic.svg" alt=""></div>
+        <h3>It lands in a topic, checked</h3>
+        <p>Each message is copied into its topic and checked five ways. Only then does it leave Saved. Changed your mind? Undo, even after the delete.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="try" class="try">
+  <div class="wrap">
+    <div class="head center rise" style="text-align:center">
+      <span class="eyebrow">Try the interface</span>
+      <h2>The real app, right here. <mark>No install.</mark></h2>
+      <p>This is Keeps itself, running in your browser with made-up chats. Sort a few, swipe on the phone view, hit undo. Nothing is sent anywhere, and a reload starts over.</p>
+    </div>
+    <div style="text-align:center">
+      <div class="tabs" role="tablist" aria-label="Demo size">
+        <button role="tab" aria-selected="true" data-view="desktop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Desktop</button>
+        <button role="tab" aria-selected="false" data-view="phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Phone</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="browser" data-pane="desktop">
+        <div class="bar"><i></i><i></i><i></i><span>keeps · online demo</span></div>
+        <iframe title="Keeps demo, desktop" data-src="app/" loading="lazy"></iframe>
+      </div>
+      <div class="phone" data-pane="phone" hidden>
+        <div class="screen"><iframe title="Keeps demo, phone" data-src="app/" loading="lazy"></iframe></div>
+      </div>
+    </div>
+    <div class="note">
+      <span><kbd>1</kbd>–<kbd>9</kbd> move to a topic</span>
+      <span><kbd>E</kbd> keep · <kbd>S</kbd> skip · <kbd>⌫</kbd> delete</span>
+      <span><kbd>⌘</kbd><kbd>Z</kbd> undo</span>
+      <span>On a phone: swipe right to file, left to delete</span>
+      <a href="app/" target="_blank" rel="noopener">Open full screen ↗</a>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="head rise">
+      <span class="eyebrow">Why Keeps</span>
+      <h2>Small, private, and hard to get <mark>wrong.</mark></h2>
+    </div>
+    <div class="features">
+      <article class="card feat big rise">
+        <div><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C10 4 5 9 5 17v3M5 17c5 0 10-2 12-8M9 13h5"/></svg></div>
+          <h3>Lightweight</h3>
+          <p>About 90 MB of RAM and next to no CPU while it waits. Your index and decisions take a few MB. Previews are cached up to 2 GB, and you can clear them anytime. Fine on an old laptop or a 512 MB VPS.</p></div>
+        <img src="assets/plane.svg" alt="">
+      </article>
+      <article class="card feat big rise">
+        <div><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg></div>
+          <h3>Easy to set up</h3>
+          <p>Three commands on your computer, or one on a server. No config files: you sign in and pick a group name in the browser. Keeps even creates the forum group for you.</p></div>
+        <img src="assets/bookmark.svg" alt="">
+      </article>
+      <article class="card feat rise"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+        <h3>Private by design</h3><p>It talks only to Telegram, from your device. No accounts, no analytics, no cloud. Your session file never leaves your machine.</p></article>
+      <article class="card feat rise"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <h3>Checked moves</h3><p>Every copy is verified five ways in its topic before the original is removed. Albums move together.</p></article>
+      <article class="card feat rise"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></div>
+        <h3>Undo everything</h3><p>Any step, any time. Even after the delete, undo puts the message back into Saved.</p></article>
+      <article class="card feat rise"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M7 3v4M17 3v4"/><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 14h3"/></svg></div>
+        <h3>Dry run first</h3><p>By default it copies and checks but never deletes. Switch it off when you trust it.</p></article>
+      <article class="card feat rise"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></div>
+        <h3>Keys and swipes</h3><p>One key per decision on desktop. Swipes and a quick sheet on your phone.</p></article>
+      <article class="card feat rise"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2Z"/></svg></div>
+        <h3>Smart, never pushy</h3><p>Suggestions learn from your own choices. Auto-sort rules appear only after you repeat a pattern, and only run if you say so. AI help is optional.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="setup" style="background:linear-gradient(180deg,var(--bg),var(--bg2))">
+  <div class="wrap">
+    <div class="head rise">
+      <span class="eyebrow">Setup</span>
+      <h2>Running in two minutes. <mark>No config files.</mark></h2>
+      <p>Everything else happens in the browser: your Telegram API ID, your sign-in, and the group. You'll need <a href="https://bun.sh" rel="noopener">Bun</a> and Git on your computer, or any Linux server for the one-command install.</p>
+    </div>
+    <div class="setup">
+      <article class="card box rise">
+        <span class="tag">On your computer</span>
+        <h3>macOS, Windows or Linux</h3>
+        <p>Then open http://127.0.0.1:5317. It opens by itself.</p>
+        <div class="code"><span class="c"># get it</span>
+git clone https://github.com/zxcvresque/Keeps.git && cd Keeps<button class="copy" aria-label="Copy" data-copy="git clone https://github.com/zxcvresque/Keeps.git && cd Keeps"></button></div>
+        <div class="code"><span class="c"># install and start</span>
+bun install && bun start<button class="copy" aria-label="Copy" data-copy="bun install && bun start"></button></div>
+        <ul class="list">
+          <li>Runs natively everywhere, no WSL on Windows.</li>
+          <li>Sign in once; it remembers you on this device.</li>
+          <li>About 90 MB of RAM while it runs.</li>
+        </ul>
+      </article>
+      <article class="card box rise">
+        <span class="tag">On a server</span>
+        <h3>Any Linux VPS, one command</h3>
+        <p>Docker, HTTPS and a login page, set up for you, with step-by-step help for every question.</p>
+        <div class="code">git clone https://github.com/zxcvresque/Keeps.git && cd Keeps && sudo ./deploy/install.sh<button class="copy" aria-label="Copy" data-copy="git clone https://github.com/zxcvresque/Keeps.git && cd Keeps && sudo ./deploy/install.sh"></button></div>
+        <ul class="list">
+          <li>No domain? Get a free <b>yourname.duckdns.org</b> address.</li>
+          <li>Own domain? Use a <b>Cloudflare Tunnel</b>, with no open ports.</li>
+          <li>Or keep it private and reach it over SSH.</li>
+          <li>Later: <span class="mono">install.sh update</span>, <span class="mono">logs</span>, <span class="mono">password</span>.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="head center rise" style="text-align:center">
+      <span class="eyebrow">FAQ</span>
+      <h2>Good questions.</h2>
+    </div>
+    <div class="faq">
+      <details><summary>Can Keeps read my messages, or send them anywhere?</summary>
+        <p>Keeps runs on your device and talks only to Telegram, using your own sign-in. There's no Keeps server, no account and no analytics. If you turn on the optional AI helper, only the message you ask about goes to the AI provider you picked, with your own key.</p></details>
+      <details><summary>Will it delete my messages?</summary>
+        <p>Only the ones you move or delete, and only after the copy in your group passes all five checks. Dry run is on by default: Keeps copies and checks, but never deletes, until you switch it off. Deleted messages can still be brought back with undo.</p></details>
+      <details><summary>Why does it ask for an API ID and hash?</summary>
+        <p>Keeps is your own Telegram client, like a desktop app. Telegram gives every user a free API ID and hash at my.telegram.org. You paste them into Keeps once, in the browser, and they stay on your device.</p></details>
+      <details><summary>Could this get my account in trouble?</summary>
+        <p>Keeps is deliberately gentle: it makes about one change every two seconds, slows down further when Telegram asks it to, and reads your whole backlog in a few dozen requests. That's well within normal app behaviour.</p></details>
+      <details><summary>Do I need a group already?</summary>
+        <p>No. Keeps creates a forum group for you, with a name and photo you pick, and adds topics as you go. You can also point it at a group you already have.</p></details>
+      <details><summary>How heavy is it?</summary>
+        <p>About 90 MB of RAM and almost no CPU while idle. Your data is a few MB. Photo and video previews are cached up to 2 GB, and you can clear them in Settings anytime.</p></details>
+      <details><summary>Does it work on my phone?</summary>
+        <p>Yes. The interface is built for phones too, with swipes and a quick topic sheet. Run Keeps on your computer or a server, then open it from your phone. The server install gives you an HTTPS address with a login.</p></details>
+      <details><summary>Does it cost anything?</summary>
+        <p>No. Keeps is free and open source under the MIT license. The optional AI helper works with free tiers such as Groq.</p></details>
+      <details><summary>What happens to auto-sorting?</summary>
+        <p>Nothing happens on its own. When five or more messages share a site, file pattern or source, Keeps offers a rule. You can sort them, review them first, or dismiss the idea.</p></details>
+    </div>
+  </div>
+</section>
+
+<div class="end">
+  <div class="wrap">
+    <div class="card rise">
+      <div>
+        <h2>Less lost. More <mark>found.</mark></h2>
+        <p>Give your Saved Messages an afternoon. Keeps does the careful part.</p>
+        <div class="cta"><a class="btn primary" href="https://github.com/zxcvresque/Keeps" rel="noopener">Get Keeps on GitHub</a><a class="btn" href="#try">Try it first</a></div>
+      </div>
+      <img src="assets/tray.svg" alt="">
+    </div>
+  </div>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Keeps · MIT license · Not affiliated with Telegram.</span>
+    <span><a href="https://github.com/zxcvresque/Keeps">Source</a> · <a href="https://github.com/zxcvresque/Keeps/issues">Issues</a> · <a href="#top">Back to top</a></span>
+  </div>
+</footer>
+
+<script>
+document.documentElement.classList.add('js')
+// sticky nav hairline
+const nav = document.querySelector('.nav')
+const onScroll = () => nav.classList.toggle('scrolled', scrollY > 8)
+addEventListener('scroll', onScroll, { passive: true }); onScroll()
+
+// rise-in on scroll
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -8% 0px' })
+document.querySelectorAll('.rise').forEach((el, i) => { el.style.transitionDelay = (i % 4) * 60 + 'ms'; io.observe(el) })
+
+// demo: load an iframe only when its view is shown; phones see the phone view
+const panes = { desktop: document.querySelector('[data-pane=desktop]'), phone: document.querySelector('[data-pane=phone]') }
+const load = (pane) => { const f = pane.querySelector('iframe'); if (!f.src) f.src = f.dataset.src }
+const show = (view) => {
+  for (const [k, el] of Object.entries(panes)) el.hidden = k !== view
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === view)))
+  load(panes[view])
+}
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)))
+const narrow = matchMedia('(max-width: 760px)').matches
+const tryObs = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { show(narrow ? 'phone' : 'desktop'); tryObs.disconnect() } }, { rootMargin: '300px' })
+tryObs.observe(document.getElementById('try'))
+
+// copy buttons
+const copyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>'
+const okIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+document.querySelectorAll('.copy').forEach((b) => {
+  b.innerHTML = copyIcon
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.innerHTML = okIcon; b.classList.add('ok'); setTimeout(() => { b.innerHTML = copyIcon; b.classList.remove('ok') }, 1400) } catch {}
+  })
+})
+</script>
+</body>
+</html>
