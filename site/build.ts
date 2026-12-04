@@ -16,7 +16,7 @@ cpSync(join(root, 'site/index.html'), join(out, 'index.html'))
 writeFileSync(join(assets, 'hero.svg'), heroSvg())
 for (const p of PRESETS) writeFileSync(join(assets, `${p.id}.svg`), p.svg)
 cpSync(join(root, 'ui/public/favicon.svg'), join(assets, 'favicon.svg'))
-cpSync(join(root, 'docs/banner.png'), join(assets, 'og.png'))
+cpSync(join(root, 'site/og.png'), join(assets, 'og.png')) // link preview, 1200×630 at 2x (made from the hero art)
 for (const f of ['Geist-Variable.woff2', 'GeistMono-Variable.woff2']) cpSync(join(root, 'ui/src/fonts', f), join(assets, f))
 writeFileSync(join(out, '.nojekyll'), '')
 
