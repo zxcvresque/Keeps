@@ -4,6 +4,9 @@ import { App } from './App.tsx'
 import './styles.css'
 import { applyMotion } from './motion.ts'
 
+// The online demo (GitHub Pages build): answer the app's /api calls in the browser, with synthetic chats.
+if (import.meta.env.VITE_PAGES === '1') (await import('./pagesDemo/fake.ts')).installFake()
+
 // Apply the saved theme before the first paint (no flash).
 const theme = localStorage.getItem('sorter-theme')
 if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme

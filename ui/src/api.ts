@@ -1,3 +1,5 @@
+import { demoAvatar, demoMedia } from './pagesDemo/media.ts'
+
 export interface Unit {
   key: string
   bookmarked: boolean
@@ -121,10 +123,13 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
   return data as T
 }
 
-export const mediaUrl = (id: number, variant: 'stripped' | 'thumb' | 'preview' | 'full') => `/api/media/${id}/${variant}`
+// The online demo (GitHub Pages) has no server: its pictures are drawn in the browser.
+const PAGES = import.meta.env.VITE_PAGES === '1'
+export const mediaUrl = (id: number, variant: 'stripped' | 'thumb' | 'preview' | 'full') =>
+  PAGES ? (variant === 'stripped' ? '' : demoMedia(id, variant)) : `/api/media/${id}/${variant}`
 export const topicIconUrl = (id: string) => `/api/topic-icon/${id}`
 // "?v=hd": earlier versions told browsers to keep the blurry placeholder for a day; a new address skips that.
-export const avatarUrl = (peer: string) => `/api/avatar/${encodeURIComponent(peer)}?v=hd`
+export const avatarUrl = (peer: string) => (PAGES ? demoAvatar(peer) : `/api/avatar/${encodeURIComponent(peer)}?v=hd`)
 export const eventsUrl = (rev: number) => `/api/events?rev=${rev}`
 export const ledgerUrl = () => `/api/ledger.csv`
 
