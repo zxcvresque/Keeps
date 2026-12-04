@@ -1,0 +1,24 @@
+node_modules/
+dist/
+.env
+.env.local
+*.session
+*.sqlite
+*.sqlite-*
+data/
+.gstack/
+.impeccable/review/
+.impeccable/mocks/
+.DS_Store
+.demo-data/
+.impeccable/hook.cache.json
+
+# Working notes and design drafts stay on this machine; only the app is published.
+DESIGN.md
+PRODUCT.md
+CLAUDE.md
+.impeccable/
+.claude/
+docs/designs/
+docs/wireframe.*
+docs/logo/

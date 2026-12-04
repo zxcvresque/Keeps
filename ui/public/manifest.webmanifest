@@ -1,0 +1,15 @@
+{
+  "name": "Keeps",
+  "short_name": "Keeps",
+  "description": "Sort your Telegram Saved Messages into topics.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fafbf3",
+  "theme_color": "#fafbf3",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

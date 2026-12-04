@@ -1,0 +1,31 @@
+{
+  "name": "tg-saved-sorter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sort Telegram Saved Messages into forum topics with verified, undoable moves.",
+  "license": "MIT",
+  "scripts": {
+    "start": "vite build && bun run server/main.ts",
+    "dev": "bun run server/main.ts --dev",
+    "dev:ui": "vite",
+    "build": "vite build",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "demo": "vite build && bun run server/main.ts --demo"
+  },
+  "dependencies": {
+    "@mtcute/bun": "^0.32.8",
+    "@mtcute/core": "^0.32.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}

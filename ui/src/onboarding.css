@@ -1,0 +1,514 @@
+/* First-run screens. Authentication has a quiet saved-message backdrop; tokens come from styles.css. */
+div.onboard {
+  --tg: #1b8fd0;
+  --glow-a: rgb(111 185 240 / 0.2); --glow-b: rgb(255 214 126 / 0.16); --dots: rgb(0 0 0 / 0.1);
+  position: relative; height: auto; min-height: 100vh; display: flex; flex-direction: column; align-items: stretch; place-items: normal; padding: 22px 32px 28px; overflow: hidden;
+  background:
+    radial-gradient(55% 45% at 50% 0%, var(--glow-a), transparent 72%),
+    radial-gradient(45% 40% at 8% 100%, var(--glow-b), transparent 70%),
+    var(--window);
+}
+:root[data-theme='dark'] div.onboard { --tg: #54b9f5; --glow-a: rgb(80 140 255 / 0.16); --glow-b: rgb(255 143 134 / 0.08); --dots: rgb(255 255 255 / 0.11); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) div.onboard { --tg: #54b9f5; --glow-a: rgb(80 140 255 / 0.16); --glow-b: rgb(255 143 134 / 0.08); --dots: rgb(255 255 255 / 0.11); } }
+/* A faint dot grid that fades out toward the edges. */
+.onboard.onboard::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(var(--dots) 1px, transparent 1.2px); background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(60% 55% at 50% 45%, #000, transparent 100%); mask-image: radial-gradient(60% 55% at 50% 45%, #000, transparent 100%);
+}
+.onboard.onboard > * { position: relative; }
+
+/* The saved-message motion stays at the edges, leaving a clear corridor for the form. */
+div.onboard--motion { padding-bottom: 66px; }
+.onboard--motion.onboard--motion::before { display: none; }
+.onboard > .onboard-backdrop {
+  position: absolute; inset: 0; z-index: 0; overflow: hidden;
+  pointer-events: none; user-select: none; opacity: 0.82; contain: layout paint style;
+  -webkit-mask-image: linear-gradient(90deg, #000, #000 calc(50% - 350px), transparent calc(50% - 240px), transparent calc(50% + 240px), #000 calc(50% + 350px), #000);
+  mask-image: linear-gradient(90deg, #000, #000 calc(50% - 350px), transparent calc(50% - 240px), transparent calc(50% + 240px), #000 calc(50% + 350px), #000);
+}
+.onboard-preview {
+  --preview-paper: #e6efff; --preview-ink: #244a7a;
+  position: absolute; top: 0; left: 0; width: 124px; min-height: 88px; padding: 12px;
+  border-radius: 12px; border: 1px solid color-mix(in srgb, var(--preview-ink) 12%, var(--preview-paper));
+  background: var(--preview-paper); color: color-mix(in srgb, var(--preview-ink) 78%, var(--preview-paper)); box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+  transform-origin: center; backface-visibility: hidden;
+}
+.onboard-backdrop[data-paused='false'] .onboard-preview { will-change: transform, opacity; }
+.onboard-preview[data-kind='Note'] { --preview-paper: #fff0b6; --preview-ink: #715419; }
+.onboard-preview[data-kind='PDF'] { --preview-paper: #eee2ff; --preview-ink: #67419a; }
+.onboard-preview[data-kind='File'] { --preview-paper: #d9f5e9; --preview-ink: #23664e; }
+.onboard-preview[data-kind='Voice note'] { --preview-paper: #ffe1ec; --preview-ink: #99476a; }
+.onboard-preview[data-kind='Image'] { --preview-paper: #d8f3f5; --preview-ink: #28686f; }
+.onboard-preview[data-kind='Video'] { --preview-paper: #ffe6d6; --preview-ink: #965331; }
+.onboard-preview-kind { display: flex; align-items: center; gap: 5px; font-size: 10px; line-height: 1.2; color: var(--preview-ink); }
+.onboard-preview strong { display: block; margin-top: 8px; font-size: 12px; line-height: 1.3; font-weight: 600; color: var(--preview-ink); }
+.onboard-preview-media { display: block; height: 26px; margin-top: 8px; border-radius: 4px; background: linear-gradient(135deg, #71cce1, #b8a8ef 55%, #f1b0c4); }
+.onboard-preview[data-kind='Video'] .onboard-preview-media { background: linear-gradient(135deg, #ffc477, #f395a7 55%, #a99ae0); }
+.onboard-preview-detail { display: block; margin-top: 5px; font-size: 10px; line-height: 1.35; }
+.onboard-preview-lines { display: grid; gap: 4px; margin-top: 9px; }
+.onboard-preview-lines i { display: block; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--preview-ink) 20%, transparent); }
+.onboard-preview-lines i:last-child { width: 65%; }
+.onboard-wave { display: flex; gap: 3px; align-items: center; height: 20px; margin-top: 6px; color: var(--preview-ink); }
+.onboard-wave i { display: block; width: 3px; border-radius: 2px; background: currentColor; opacity: 0.6; }
+.onboard .onboard-top, .onboard .onboard-main { z-index: 1; }
+.onboard > .onboard-motion {
+  position: absolute; right: 26px; bottom: 18px; z-index: 2;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 36px; padding: 8px 12px; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: var(--label-2); font: 500 0.75rem/1.3 var(--font); cursor: pointer;
+}
+.onboard-motion:hover { background: var(--fill-quiet); color: var(--label); }
+.onboard-motion:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.onboard .onboard-top { display: flex; align-items: center; justify-content: space-between; }
+.onboard .onboard-brand { display: inline-flex; align-items: center; gap: 9px; font: 700 1.0625rem/1 var(--font); letter-spacing: -0.02em; }
+.onboard .onboard-pill { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 0.8125rem; color: var(--label-2); background: var(--content); box-shadow: var(--shadow-ctrl); }
+.onboard .onboard-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--verified); box-shadow: 0 0 0 3px color-mix(in srgb, var(--verified) 22%, transparent); }
+.onboard .onboard-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: center; padding: 24px 0 8px; }
+
+.onboard .onboard-card {
+  width: min(440px, 100%); gap: 12px; padding: 32px 32px 24px; border-radius: 22px;
+  background: color-mix(in srgb, var(--content) 94%, transparent);
+  box-shadow: 0 0 0 0.5px var(--separator), 0 1px 2px rgb(0 0 0 / 0.04), 0 24px 60px rgb(0 0 0 / 0.1);
+  -webkit-backdrop-filter: saturate(1.4) blur(18px); backdrop-filter: saturate(1.4) blur(18px);
+}
+.onboard .onboard-card h1 { font: 700 1.875rem/1.08 var(--font); letter-spacing: -0.035em; }
+.onboard .onboard-card h1 em { font: 700 1em/1 ui-rounded, "SF Pro Rounded", var(--font); font-style: normal; letter-spacing: -0.03em; color: var(--tg); }
+.onboard .onboard-lede { margin: 0 0 4px; color: var(--label-2); font-size: 0.9375rem; line-height: 1.45; text-wrap: pretty; }
+.onboard .onboard-lede code, .onboard .onboard-foot code { font: 0.6875rem var(--mono); }
+
+/* Step indicator: two segments and a label. */
+.steps { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; }
+.steps span { width: 26px; height: 4px; border-radius: 2px; background: var(--fill-quiet); }
+.steps span.on { background: var(--accent); }
+.steps b { margin-left: 6px; color: var(--label-2); font-size: 0.75rem; font-weight: 600; }
+
+/* Where to get the keys. */
+.howto { margin: 2px 0 6px; padding: 12px 14px 12px 34px; border-radius: var(--r-md); background: color-mix(in srgb, var(--label) 4.5%, transparent); color: var(--label-2); font-size: 0.8125rem; line-height: 1.5; }
+.howto li { padding-left: 2px; }
+.howto li::marker { color: var(--label-3); font-weight: 600; }
+.howto b { color: var(--label); font-weight: 600; }
+.howto a, .onboard .onboard-lede a { color: var(--accent-text); text-decoration: none; font-weight: 500; }
+.howto a:hover { text-decoration: underline; }
+
+/* Fields. */
+.onboard .field { gap: 6px; font-size: 0.8125rem; font-weight: 600; }
+.onboard .field input { width: 100%; height: 42px; padding: 0 13px; border-radius: var(--r-md); background: var(--window); box-shadow: inset 0 0 0 0.5px var(--separator), var(--shadow-ctrl); font-size: 0.9375rem; transition: box-shadow 120ms; }
+.onboard .field input::placeholder { color: var(--label-3); font-weight: 400; }
+.onboard .field input:focus { outline: none; box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--accent) 38%, transparent), inset 0 0 0 1px var(--accent); }
+.onboard .field input.mono, .onboard .field input.code { font-family: var(--mono); font-size: 0.875rem; letter-spacing: 0.01em; }
+.onboard .field input.code { font-size: 1.25rem; letter-spacing: 0.3em; text-align: center; height: 50px; }
+.field-wrap { position: relative; display: block; }
+.field-wrap input { padding-right: 62px !important; }
+.field-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--accent-text); font: 600 0.8125rem var(--font); cursor: pointer; }
+.field-toggle:hover { background: var(--accent-wash); }
+.field-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.onboard .field-hint { color: var(--label-2); font-size: 0.75rem; font-weight: 400; line-height: 1.4; }
+
+.onboard .onboard-card .form-error { padding: 9px 12px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--failed) 10%, transparent); font-size: 0.8125rem; line-height: 1.35; }
+.onboard .onboard-card .form-error svg { flex: none; }
+
+/* Primary action: the same pill as the welcome bar, full width. */
+.onboard .onboard-card .btn-default { height: 44px; margin-top: 8px; border-radius: 999px; font-size: 0.9375rem; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent); }
+.onboard .onboard-card .btn-default:disabled { box-shadow: none; }
+.onboard .onboard-card .btn-default:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.onboard .onboard-foot { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 6px 0 0; color: var(--label-3); font-size: 0.75rem; text-align: center; }
+.onboard .onboard-foot svg { flex: none; }
+
+@media (max-width: 520px) {
+  div.onboard { padding: 16px 14px 20px; }
+  .onboard .onboard-card { padding: 24px 20px 18px; }
+  .onboard .onboard-pill { display: none; }
+  div.onboard--motion { padding-bottom: 60px; }
+  .onboard > .onboard-backdrop {
+    opacity: 0.5;
+    -webkit-mask-image: linear-gradient(180deg, #000, transparent 28%, transparent 80%, #000);
+    mask-image: linear-gradient(180deg, #000, transparent 28%, transparent 80%, #000);
+  }
+  .onboard > .onboard-motion { right: 14px; bottom: 10px; min-height: 44px; }
+}
+
+/* ---------- one continuous first run ---------- */
+/* Each step slides in on the same, still-moving backdrop. */
+.onboard-step { display: contents; }
+.onboard-step > * { animation: onboard-step-in 420ms cubic-bezier(.16, 1, .3, 1) backwards; }
+@keyframes onboard-step-in { from { opacity: 0; transform: translateY(12px) scale(.985); filter: blur(3px); } }
+[data-motion='reduce'] .onboard-step > * { animation: none; }
+
+.onboard-intro { max-width: 520px; }
+.intro-h { font-size: clamp(2rem, 4vw, 2.6rem) !important; line-height: 1.04 !important; letter-spacing: -0.04em; text-wrap: balance; }
+.intro-points { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.intro-points li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.875rem; color: var(--label-2); line-height: 1.4; }
+.intro-points b { color: var(--label); font-weight: 600; }
+.intro-ico { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.intro-next { margin-top: 10px; }
+.index-meta b { color: var(--label); }
+.steps { flex-wrap: wrap; }
+.onboard .onboard-card .intro-h em { font: italic 400 1.1em/1 "Instrument Serif", ui-serif, Georgia, serif; letter-spacing: -0.01em; color: var(--accent); }
+
+/* The landing page as the first screen, then a soft hand-over into sign-in. */
+.landing-wrap { position: fixed; inset: 0; background: #000; }
+.landing-frame { width: 100%; height: 100%; border: 0; display: block; }
+.landing-wrap.leaving { animation: landing-out 380ms cubic-bezier(.4, 0, 1, 1) forwards; }
+@keyframes landing-out { to { opacity: 0; transform: scale(1.03); filter: blur(6px); } }
+.funnel-bar { position: fixed; left: 50%; top: 10px; z-index: 9999; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; background: #111; color: #fff; font: 500 12px/1 var(--font); box-shadow: 0 10px 30px rgb(0 0 0 / .35); }
+.funnel-bar b { color: #ffd67e; font-weight: 600; }
+.funnel-bar button { height: 26px; padding: 0 12px; border: 0; border-radius: 999px; background: #fff; color: #111; font: 600 12px var(--font); cursor: pointer; }
+
+/* ================= first run in the landing's language =================
+   Black canvas, Onest, an italic Instrument Serif accent, coral gradient actions, dark glass panels. */
+div.onboard.onboard {
+  --k-bg: #070a12; --k-card: rgb(150 190 255 / 0.04); --k-line: rgb(150 190 255 / 0.1); --k-line2: rgb(150 190 255 / 0.18);
+  --k-text: #eef3fb; --k-muted: #8d98ad; --k-faint: #5d687d; --k-a1: #3fb8f3; --k-a2: #1d8fd8; --k-glow: rgb(42 171 238 / 0.35);
+  --tg: #8fd3ff;
+  background: radial-gradient(70% 50% at 50% 110%, rgb(42 171 238 / 0.14), transparent 70%), var(--k-bg);
+  color: var(--k-text); font-family: var(--font);
+  --label: var(--k-text); --label-2: var(--k-muted); --label-3: var(--k-faint); --separator: var(--k-line); --content: #121214; --fill-quiet: rgb(255 255 255 / 0.06);
+}
+.onboard .onboard-pill { background: var(--k-card); box-shadow: inset 0 0 0 1px var(--k-line); color: var(--k-muted); height: 26px; font-size: 12px; }
+.onboard .onboard-pill i { background: var(--k-a1); box-shadow: 0 0 0 3px rgb(42 171 238 / 0.2); }
+.onboard .onboard-brand { font-size: 1rem; }
+.onboard .onboard-card {
+  width: min(420px, 100%); padding: 28px 28px 22px; border-radius: 24px;
+  background: rgb(18 18 20 / 0.86); box-shadow: inset 0 0 0 1px var(--k-line), 0 30px 80px rgb(0 0 0 / 0.5);
+}
+.onboard .onboard-card h1, .kf-h { font: 700 clamp(1.7rem, 3vw, 2.1rem)/1.04 var(--font); letter-spacing: -0.04em; color: var(--k-text); }
+.onboard .onboard-card h1 em, .kf-h em, .onboard .onboard-card .intro-h em {
+  font: italic 400 1.12em/1 "Instrument Serif", ui-serif, Georgia, serif; letter-spacing: -0.01em;
+  color: #a8dcff; padding-right: 0.06em;
+}
+.onboard .onboard-lede { color: var(--k-muted); font-size: 0.875rem; }
+.onboard .steps span { background: var(--k-line2); height: 3px; width: 22px; }
+.onboard .steps span.on { background: linear-gradient(90deg, var(--k-a1), var(--k-a2)); }
+.onboard .steps b { color: var(--k-muted); font-size: 11px; letter-spacing: 0.01em; }
+.onboard .field > span { color: var(--k-muted); font-size: 12px; font-weight: 500; }
+.onboard .field input {
+  height: 40px; border-radius: 12px; border: 1px solid var(--k-line2); background: rgb(255 255 255 / 0.04); color: var(--k-text);
+  padding: 0 12px; font: 500 0.9375rem var(--font); box-shadow: none;
+}
+.onboard .field input::placeholder { color: var(--k-faint); }
+.onboard .field input:focus { outline: none; border-color: var(--k-a1); box-shadow: 0 0 0 3px rgb(42 171 238 / 0.2); }
+.onboard .field-hint, .onboard .onboard-foot { color: var(--k-faint); font-size: 11.5px; }
+.onboard .howto { color: var(--k-muted); font-size: 0.8125rem; }
+.onboard .howto a { color: #8fd3ff; }
+.onboard .onboard-card .btn-default, .kf-primary {
+  height: 40px; border: 0; border-radius: 999px; background: #2aabee; color: #fff;
+  font: 600 0.875rem var(--font); box-shadow: 0 10px 26px var(--k-glow); cursor: pointer;
+}
+.onboard .onboard-card .btn-default:disabled { opacity: 0.45; box-shadow: none; }
+.onboard .field-toggle { color: var(--k-muted); }
+.onboard > .onboard-motion { color: var(--k-faint); }
+
+/* Features step */
+.kf { width: min(760px, 100%); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.kf-h { font-size: clamp(2.1rem, 4.4vw, 3.4rem); max-width: 16ch; text-wrap: balance; }
+.kf-sub { max-width: 52ch; margin: 14px 0 0; color: var(--k-muted); font-size: 0.9375rem; line-height: 1.5; text-wrap: pretty; }
+.kf-list { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; width: 100%; border-radius: 20px; overflow: hidden; background: var(--k-line); box-shadow: inset 0 0 0 1px var(--k-line); text-align: left; }
+.kf-list li { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; background: rgb(14 14 16 / 0.92); color: var(--k-muted); font-size: 0.8125rem; line-height: 1.4; animation: onboard-step-in 420ms cubic-bezier(.16, 1, .3, 1) backwards; }
+.kf-list b { display: block; color: var(--k-text); font-weight: 600; font-size: 0.875rem; margin-bottom: 2px; }
+.kf-ico { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 8px; background: rgb(42 171 238 / 0.14); color: #6fc8f6; }
+.kf-actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; justify-content: center; }
+.kf-primary { display: inline-flex; align-items: center; gap: 6px; padding: 0 20px; }
+.kf-ghost { height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--k-line2); background: var(--k-card); color: var(--k-text); font: 500 0.875rem var(--font); cursor: pointer; }
+@media (hover: hover) { .kf-ghost:hover { border-color: rgb(255 255 255 / 0.28); } }
+.kf-foot { display: flex; align-items: center; gap: 6px; margin: 14px 0 0; color: var(--k-faint); font-size: 11.5px; }
+@media (max-width: 640px) { .kf-list { grid-template-columns: 1fr; } }
+
+/* Exploring sample data */
+.sample-bar { position: fixed; left: 50%; bottom: 14px; z-index: 90; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 999px; background: #121214; color: #d4d4d8; font: 500 12px/1 var(--font); box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 12px 32px rgb(0 0 0 / .4); white-space: nowrap; }
+.sample-bar b { color: #fff; }
+.sample-dot { width: 7px; height: 7px; border-radius: 50%; background: #ffd67e; box-shadow: 0 0 0 3px rgb(255 214 126 / .2); }
+.sample-bar button { height: 28px; padding: 0 14px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #ff7b5c, #ff3e6c); color: #fff; font: 600 12px var(--font); cursor: pointer; }
+/* The features panel is wider than the sign-in card: keep the floating cards out of its way. */
+.onboard:has(.kf) > .onboard-backdrop { opacity: 0.28; -webkit-mask-image: linear-gradient(90deg, #000, transparent 22%, transparent 78%, #000); mask-image: linear-gradient(90deg, #000, transparent 22%, transparent 78%, #000); }
+/* Never cut off the last line: the step scrolls inside the frame when the window is short. */
+div.onboard.onboard { height: 100vh; min-height: 0; }
+.onboard .onboard-main { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 40px; }
+.kf-list { margin-top: 22px; }
+.kf-list li { padding: 11px 14px; }
+.kf-actions { margin-top: 20px; }
+.kf-foot { margin-bottom: 8px; }
+
+/* ---------- a living feature grid ---------- */
+/* Each icon has its own small loop; a soft highlight walks through the blocks one by one. */
+.kf-list li { position: relative; overflow: hidden; transition: background 220ms ease-out; }
+.kf-list li::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(120% 90% at 0% 0%, rgb(42 171 238 / 0.14), transparent 60%);
+  animation: kf-spot 9.6s ease-in-out infinite;
+}
+.kf-list li:nth-child(1)::after { animation-delay: 0s; } .kf-list li:nth-child(2)::after { animation-delay: 1.2s; }
+.kf-list li:nth-child(3)::after { animation-delay: 2.4s; } .kf-list li:nth-child(4)::after { animation-delay: 3.6s; }
+.kf-list li:nth-child(5)::after { animation-delay: 4.8s; } .kf-list li:nth-child(6)::after { animation-delay: 6s; }
+.kf-list li:nth-child(7)::after { animation-delay: 7.2s; } .kf-list li:nth-child(8)::after { animation-delay: 8.4s; }
+@keyframes kf-spot { 0%, 16%, 100% { opacity: 0; } 6% { opacity: 1; } }
+.kf-ico { transition: background 220ms ease-out, box-shadow 220ms ease-out, transform 220ms ease-out; }
+.kf-ico svg { transform-origin: 50% 50%; }
+
+/* 1 check: draws itself */
+.kf-list li:nth-child(1) .kf-ico svg path { stroke-dasharray: 24; animation: kf-draw 3.2s ease-in-out infinite; }
+@keyframes kf-draw { 0% { stroke-dashoffset: 24; } 35%, 80% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -24; } }
+/* 2 undo: winds back */
+.kf-list li:nth-child(2) .kf-ico svg { animation: kf-undo 3.6s cubic-bezier(.6, 0, .2, 1) infinite; }
+@keyframes kf-undo { 0%, 55% { transform: rotate(0); } 85%, 100% { transform: rotate(-360deg); } }
+/* 3 dry run: breathes */
+.kf-list li:nth-child(3) .kf-ico svg { animation: kf-breathe 2.8s ease-in-out infinite; }
+@keyframes kf-breathe { 0%, 100% { transform: scale(1); opacity: .85; } 50% { transform: scale(1.14); opacity: 1; } }
+/* 4 rules: blocks fall into place */
+.kf-list li:nth-child(4) .kf-ico svg { animation: kf-shuffle 3.2s ease-in-out infinite; }
+@keyframes kf-shuffle { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(2px, -2px) rotate(8deg); } 50% { transform: translate(-1px, 1px) rotate(-6deg); } 70% { transform: none; } }
+/* 5 AI: twinkle */
+.kf-list li:nth-child(5) .kf-ico svg { animation: kf-twinkle 2.4s ease-in-out infinite; }
+@keyframes kf-twinkle { 0%, 100% { transform: scale(1) rotate(0); filter: none; } 40% { transform: scale(1.18) rotate(18deg); filter: drop-shadow(0 0 4px rgb(143 211 255 / .9)); } 60% { transform: scale(.94) rotate(10deg); } }
+/* 6 search: looks around */
+.kf-list li:nth-child(6) .kf-ico svg { animation: kf-seek 3.4s ease-in-out infinite; }
+@keyframes kf-seek { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(2px, -1px); } 50% { transform: translate(-2px, 1px); } 75% { transform: translate(1px, 2px); } }
+/* 7 previews: tilts like a card */
+.kf-list li:nth-child(7) .kf-ico svg { animation: kf-tilt 3.6s ease-in-out infinite; }
+@keyframes kf-tilt { 0%, 100% { transform: rotate(0) scale(1); } 30% { transform: rotate(-8deg) scale(1.06); } 60% { transform: rotate(5deg) scale(1.02); } }
+/* 8 bookmark: drops in */
+.kf-list li:nth-child(8) .kf-ico svg { animation: kf-drop 3s cubic-bezier(.3, 1.6, .5, 1) infinite; }
+@keyframes kf-drop { 0%, 60%, 100% { transform: translateY(0); } 70% { transform: translateY(-4px); } 80% { transform: translateY(1px); } }
+
+[data-motion='reduce'] .kf-list li::after, [data-motion='reduce'] .kf-ico svg, [data-motion='reduce'] .kf-ico svg path { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion='full']) .kf-list li::after, :root:not([data-motion='full']) .kf-ico svg, :root:not([data-motion='full']) .kf-ico svg path { animation: none !important; } }
+.reading-sphere { display: flex; justify-content: center; margin: 4px 0 6px; }
+
+/* ================= Shore: the landing's near-white and mint green, Geist / Geist Mono =================
+   Overrides the first-run tokens above so sign-in matches the landing. The sorting app keeps its own Mac look.
+   Geist and Geist Mono are declared in styles.css. */
+div.onboard.onboard {
+  --font: 'Geist', -apple-system, system-ui, sans-serif; --display: 'Geist', -apple-system, system-ui, sans-serif; --mono: 'Geist Mono', ui-monospace, Menlo, monospace; --serif: var(--display);
+  --k-bg: #fafbf3; --k-card: #ffffff; --k-line: #e6ecd6; --k-line2: #d4dfc0;
+  --k-text: #12301f; --k-muted: #4b6352; --k-faint: #6f8574; --k-a1: #93ff96; --k-a2: #86e7b8; --k-glow: rgb(134 231 184 / 0.5);
+  --tg: #1d7a52; --accent: #1d7a52; --content: #ffffff; --fill-quiet: rgb(18 48 31 / 0.05);
+  color-scheme: light; color: var(--k-text);
+  background: var(--k-bg);
+  font-family: var(--font);
+}
+.landing-wrap { background: #fafbf3; }
+.onboard .onboard-pill i { background: var(--k-a2); box-shadow: 0 0 0 3px rgb(134 231 184 / 0.3); }
+.onboard .onboard-card { background: #fff; color: var(--k-text); box-shadow: inset 0 0 0 1px var(--k-line), 0 1px 2px rgb(18 48 31 / 0.05), 0 18px 50px rgb(18 48 31 / 0.1); }
+.onboard .onboard-card h1, .kf-h { font: 600 clamp(1.7rem, 3vw, 2.1rem)/1.06 var(--display); letter-spacing: -0.04em; }
+.onboard .onboard-card h1, .onboard .kf-h { font-weight: 600 !important; }
+.kf-h { font-size: clamp(2.1rem, 4.4vw, 3.2rem); }
+.onboard .onboard-card .intro-h { font-family: var(--display) !important; font-weight: 600; letter-spacing: -0.04em; }
+.onboard .onboard-card h1 em, .kf-h em, .onboard .onboard-card .intro-h em { font: 600 1em/1 var(--display); letter-spacing: -0.04em; color: var(--k-text); padding: 0 .06em; background: linear-gradient(transparent 55%, #d0ffb7 55%, #d0ffb7 92%, transparent 92%); }
+.onboard .steps span.on { background: linear-gradient(90deg, var(--k-a1), var(--k-a2)); }
+.onboard .steps b { font-family: var(--mono); letter-spacing: -0.01em; }
+.onboard .field input { background: #fff; color: var(--k-text); border-color: var(--k-line2); }
+.onboard .field input:focus { border-color: #4fc58f; box-shadow: 0 0 0 3px rgb(134 231 184 / 0.4); }
+.onboard .howto a { color: #1d7a52; }
+.onboard .onboard-card .btn-default, .kf-primary { background: linear-gradient(180deg, #93ff96, #86e7b8); color: #0e2a1a; }
+.kf-list li { background: #fff; color: var(--k-text); box-shadow: inset 0 0 0 1px var(--k-line); }
+.kf-ico, .intro-ico { background: #e3fbd6; color: #1d7a52; }
+.kf-list li::after { background: radial-gradient(120% 90% at 0% 0%, rgb(208 255 183 / 0.35), transparent 60%); }
+@media (hover: hover) { .kf-ghost:hover { border-color: rgb(18 48 31 / 0.25); } }
+.sample-bar { background: #12301f; color: #e6f2df; }
+.sample-dot { background: #93ff96; box-shadow: 0 0 0 3px rgb(147 255 150 / .25); }
+.sample-bar button { background: linear-gradient(180deg, #93ff96, #86e7b8); color: #0e2a1a; }
+.funnel-bar b { color: #93ff96; }
+/* Mint buttons stay mint on hover (the app's generic hover would darken them under dark text). */
+@media (hover: hover) {
+  .onboard .onboard-card .btn-default:hover:not(:disabled), .kf-primary:hover { background: linear-gradient(180deg, #a6ffa8, #93ecc2); color: #0e2a1a; }
+  .welcome .welcome-bar .btn-default:hover { background: linear-gradient(180deg, #a6ffa8, #93ecc2); color: #0e2a1a; }
+}
+.onboard .onboard-card .btn-default:active:not(:disabled), .kf-primary:active { transform: scale(0.98); }
+
+/* ---------- after sign-in: AI helper (optional) and the group, while Saved is read in the background ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.bg-reading { display: flex; align-items: center; gap: 10px; margin: -2px 0 2px; color: var(--k-muted); font-size: 11.5px; }
+.bg-reading-bar { flex: none; width: 64px; height: 4px; border-radius: 99px; background: var(--k-line); overflow: hidden; }
+.bg-reading-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #93ff96, #4fc58f); transition: width 400ms var(--ease-out); }
+.ai-points { margin-top: 0; }
+.ai-points li span:last-child { color: var(--k-muted); }
+.ai-points b { color: var(--k-text); }
+.onboard .ai-providers { display: grid; grid-template-columns: repeat(4, 1fr); padding: 3px; border-radius: 12px; background: var(--fill-quiet); }
+.onboard .ai-providers button { height: 32px; border: 0; border-radius: 9px; background: none; color: var(--k-muted); font: 500 0.8125rem var(--font); cursor: pointer; }
+.onboard .ai-providers button.on { background: #fff; color: var(--k-text); box-shadow: 0 1px 3px rgb(18 48 31 / 0.12); }
+.onboard .field-hint a { color: #1d7a52; }
+.onboard .btn-skip { height: 36px; margin-top: -4px; border: 0; border-radius: 999px; background: none; color: var(--k-muted); font: 500 0.875rem var(--font); cursor: pointer; }
+@media (hover: hover) { .onboard .btn-skip:hover { color: var(--k-text); background: var(--fill-quiet); } }
+.onboard .btn-skip:focus-visible { outline: 2px solid #4fc58f; outline-offset: 2px; }
+.group-preview { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--fill-quiet); }
+.group-preview strong { display: block; color: var(--k-text); font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; }
+.group-preview small { color: var(--k-muted); font-size: 0.75rem; }
+.group-avatar { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; background: linear-gradient(180deg, #93ff96, #86e7b8); color: #0e2a1a; font: 600 1.25rem var(--font); }
+.group-avatar img { width: 100%; height: 100%; object-fit: cover; animation: pop-in 260ms var(--ease-out); }
+@keyframes pop-in { from { transform: scale(0.85); opacity: 0; } }
+.photo-picks { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 2px; }
+.photo-pick { position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: var(--fill-quiet); color: var(--k-muted); font: 500 0.6875rem var(--font); cursor: pointer; box-shadow: inset 0 0 0 1px var(--k-line); transition: transform 160ms var(--ease-out), box-shadow 160ms; }
+.photo-pick img { width: 100%; height: 100%; object-fit: cover; }
+.photo-pick.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4fc58f; }
+.photo-own, .photo-later { border: 1.5px dashed var(--k-line2); box-shadow: none; }
+@media (hover: hover) { .photo-pick:hover { transform: scale(1.06); } }
+.photo-pick:focus-visible { outline: 2px solid #4fc58f; outline-offset: 3px; }
+@media (max-width: 480px) { .photo-picks { grid-template-columns: repeat(7, 1fr); gap: 6px; } }
+
+/* Telegram's group limit: two plain steps, then try again. */
+.onboard .limit-steps { margin: 4px 0 18px; padding-left: 1.3em; display: grid; gap: 8px; color: var(--k-text, var(--label)); font-size: 0.9375rem; line-height: 1.45; }
+
+/* ---------- fit every step on screen ---------- */
+/* No footer band: the step area runs to the bottom edge, and Pause background floats over it as a small pill. */
+div.onboard.onboard--motion { padding-bottom: 20px; }
+.onboard .onboard-main { padding: 16px 0 24px; scrollbar-width: none; }
+.onboard .onboard-main::-webkit-scrollbar { display: none; }
+.onboard > .onboard-motion.onboard-motion {
+  position: fixed; right: 16px; bottom: 16px; z-index: 30;
+  min-height: 32px; padding: 6px 12px; gap: 6px; border-radius: 999px;
+  border: 1px solid transparent;
+  background: color-mix(in srgb, #fff 82%, transparent); color: var(--k-muted, var(--label-2));
+  -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px);
+  box-shadow: 0 0 0 0.5px rgb(18 48 31 / 0.12), 0 4px 14px rgb(18 48 31 / 0.1);
+  font-size: 0.75rem;
+}
+@media (hover: hover) { .onboard > .onboard-motion.onboard-motion:hover { background: #fff; color: var(--k-text, var(--label)); } }
+/* Shorter windows: tighter spacing so the whole card and its buttons stay in view. */
+@media (max-height: 860px) {
+  .onboard .onboard-card { padding: 24px 28px 18px; gap: 10px; }
+  .onboard .onboard-card h1, .kf-h { font-size: clamp(1.55rem, 2.6vw, 1.85rem); }
+  .onboard .onboard-main { padding: 8px 0 16px; }
+  .reading-sphere { margin: -4px 0 -6px; transform: scale(0.86); }
+  .kf-list { margin-top: 14px; }
+  .kf-list li { padding: 8px 12px; }
+  .kf-actions { margin-top: 14px; }
+}
+@media (max-height: 720px) {
+  .onboard .onboard-card { padding: 20px 24px 14px; gap: 8px; }
+  .onboard .onboard-lede { font-size: 0.875rem; line-height: 1.4; }
+  .onboard .field input { height: 38px; }
+  .onboard .onboard-card .btn-default { height: 40px; margin-top: 4px; }
+  .reading-sphere { transform: scale(0.72); margin: -22px 0 -24px; }
+}
+/* Phones: full-width card, the pill tucks into the corner, the card leaves room for it. */
+@media (max-width: 520px) {
+  div.onboard.onboard, div.onboard.onboard--motion { padding: 12px 12px 16px; }
+  .onboard .onboard-main { padding: 10px 0 56px; align-items: start; }
+  .onboard .onboard-card { padding: 22px 18px 16px; border-radius: 20px; }
+  .onboard .onboard-card h1, .kf-h { font-size: 1.6rem; }
+  .onboard > .onboard-motion.onboard-motion { right: 12px; bottom: 12px; min-height: 36px; }
+  .photo-picks { gap: 8px; }
+  .group-preview { padding: 10px 12px; }
+}
+
+/* ---------- phones: the test-funnel label and the welcome screen ---------- */
+@media (max-width: 520px) {
+  /* The funnel label sits at the bottom-left, one line, clear of the header and of the Pause pill. */
+  .funnel-bar { top: auto; bottom: 12px; left: 12px; transform: none; max-width: calc(100vw - 24px); padding: 5px 6px 5px 12px; font-size: 11px; }
+  .onboard--motion ~ .funnel-bar, .onboard:has(.onboard-motion) ~ .funnel-bar { max-width: calc(100vw - 200px); }
+  .funnel-step { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .welcome.welcome { padding: 14px 14px 72px; min-height: 100svh; }
+  .welcome .welcome-pill { display: none; }
+  .welcome .welcome-main { justify-content: flex-start; padding-top: 28px; }
+  .welcome .welcome-h { font-size: 2.35rem; }
+  .welcome .welcome-sub { font-size: 0.9375rem; margin-top: 14px; }
+  /* Stats on one row of three, Dry run on its own line, the button full width. */
+  .welcome .welcome-bar { display: grid; grid-template-columns: repeat(3, auto); justify-content: center; gap: 8px 18px; width: 100%; margin-top: 22px; padding: 14px 14px 12px; border-radius: 22px; white-space: nowrap; }
+  .welcome .welcome-dry { grid-column: 1 / -1; justify-self: center; }
+  .welcome .welcome-bar .btn-default { grid-column: 1 / -1; height: 44px; width: 100%; margin-top: 2px; }
+  .welcome .welcome-folders { gap: 16px; margin-top: 30px; zoom: 0.6; }
+  .welcome .welcome-skip { margin-top: 18px; }
+}
+/* Phones: the feature list becomes a two-column grid of titles, so the whole intro fits without scrolling. */
+@media (max-width: 520px) {
+  .kf-list { grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 14px; }
+  .kf-list li { padding: 8px 10px; gap: 8px; align-items: center; }
+  .kf-list li > span:last-child { font-size: 0; line-height: 0; }
+  .kf-list li > span:last-child b { font-size: 0.8125rem; line-height: 1.25; margin: 0; }
+  .kf-actions { margin-top: 14px; }
+}
+
+/* ---------- phones: a lighter card, the background around it, and room for the keyboard ---------- */
+@media (max-width: 520px) {
+  div.onboard.onboard, div.onboard.onboard--motion { height: var(--vvh, 100dvh); padding: 12px 18px 14px; }
+  .onboard .onboard-main { padding: 14px 0 60px; align-items: center; }
+  /* The floating cards show all round the card, softly. */
+  .onboard > .onboard-backdrop { opacity: 0.6; -webkit-mask-image: none; mask-image: none; }
+  .onboard .onboard-card { width: 100%; padding: 18px 16px 14px; gap: 8px; border-radius: 22px; background: color-mix(in srgb, #fff 84%, transparent); }
+  .onboard .onboard-card h1, .kf-h { font-size: 1.45rem; }
+  .onboard .onboard-lede { font-size: 0.875rem; line-height: 1.4; }
+  .onboard .field input { height: 40px; }
+  .onboard .onboard-card .btn-default { height: 44px; margin-top: 4px; }
+  .onboard .onboard-foot { font-size: 0.6875rem; }
+  .howto { padding: 10px 12px 10px 30px; font-size: 0.75rem; }
+  /* The photo row already shows the pick, and the name field the name. */
+  .group-card .group-preview { display: none; }
+  .photo-pick.photo-later { font-size: 0.5625rem; }
+  .bg-reading { margin-top: -2px; }
+}
+/* Keyboard open: only the card, scrolled so the field you're typing in stays in view. */
+.kb-open div.onboard.onboard { height: var(--vvh, 100dvh); }
+.kb-open .onboard .onboard-top, .kb-open .onboard > .onboard-motion, .kb-open .funnel-bar, .kb-open .onboard .onboard-foot { display: none !important; }
+.kb-open .onboard .onboard-main { align-items: start; padding: 4px 0 16px; }
+.kb-open .onboard .onboard-lede { display: none; }
+
+/* The Keeps mark, as on the landing page. */
+.keeps-mark { display: inline-grid; place-items: center; flex: none; border-radius: 28%; background: linear-gradient(160deg, #b2ffa8, #86e7b8); color: #0e2a1a; box-shadow: 0 4px 12px rgba(134, 231, 184, 0.55); }
+.keeps-mark svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+
+/* The intro shows the moving saved-message cards too: a stronger backdrop, and see-through feature cells. */
+div.onboard:has(.kf) > .onboard-backdrop { opacity: 0.7; }
+.kf .kf-list { background: transparent; gap: 0; }
+.kf .kf-list li { background: rgb(255 255 255 / 0.72); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }
+@media (max-width: 520px) {
+  div.onboard:has(.kf) > .onboard-backdrop { opacity: 0.75; -webkit-mask-image: none; mask-image: none; }
+  .kf .kf-list li { background: rgb(255 255 255 / 0.66); }
+}
+
+/* ================= Shore, dark: the same mint on a deep green-black, when the system or Settings asks for dark =================
+   html.ui-dark is set in main.tsx from the app theme (or the system when the theme is Auto). */
+html.ui-dark div.onboard.onboard {
+  --k-bg: #1b1f1d; --k-card: #252a27; --k-line: #363d39; --k-line2: #454e48;
+  --k-text: #e8f3e4; --k-muted: #b0bcb3; --k-faint: #8a978e; --k-glow: rgb(134 231 184 / 0.25);
+  --tg: #6fe0a6; --accent: #4fc58f; --content: #252a27; --fill-quiet: rgb(232 243 228 / 0.07);
+  --label: #e8f3e4; --label-2: #b0bcb3; --label-3: #8a978e; --separator: #363d39; --window: #1b1f1d;
+  color-scheme: dark; color: var(--k-text); background: var(--k-bg);
+}
+html.ui-dark .landing-wrap { background: #1b1f1d; }
+html.ui-dark .onboard .onboard-card { background: rgb(37 42 39 / 0.92); box-shadow: inset 0 0 0 1px var(--k-line), 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 50px rgb(0 0 0 / 0.45); }
+@media (max-width: 520px) { html.ui-dark .onboard .onboard-card { background: rgb(37 42 39 / 0.88); } }
+html.ui-dark .onboard .onboard-card h1 em, html.ui-dark .kf-h em, html.ui-dark .onboard .onboard-card .intro-h em { color: var(--k-text); background: linear-gradient(transparent 55%, rgb(147 255 150 / 0.24) 55%, rgb(147 255 150 / 0.24) 92%, transparent 92%); }
+html.ui-dark .onboard .field input { background: #202422; color: var(--k-text); box-shadow: inset 0 0 0 1px var(--k-line2); }
+html.ui-dark .onboard .field input::placeholder { color: #6c8473; }
+html.ui-dark .onboard .howto a, html.ui-dark .onboard .field-hint a { color: #7ee3ae; }
+html.ui-dark .kf .kf-list li { background: rgb(37 42 39 / 0.74); color: var(--k-text); box-shadow: inset 0 0 0 1px var(--k-line); }
+html.ui-dark .kf-ico, html.ui-dark .intro-ico { background: rgb(147 255 150 / 0.12); color: #93ff96; }
+html.ui-dark .kf-list li::after { background: radial-gradient(120% 90% at 0% 0%, rgb(147 255 150 / 0.1), transparent 60%); }
+html.ui-dark .onboard .ai-providers button.on { background: #363d39; color: var(--k-text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.4); }
+html.ui-dark .photo-pick.on { box-shadow: 0 0 0 2px #1b1f1d, 0 0 0 4px #4fc58f; }
+html.ui-dark .onboard > .onboard-backdrop { opacity: 0.38; }
+html.ui-dark div.onboard:has(.kf) > .onboard-backdrop { opacity: 0.42; }
+html.ui-dark .onboard > .onboard-motion.onboard-motion { background: rgb(37 42 39 / 0.82); color: var(--k-muted); box-shadow: 0 0 0 0.5px rgb(232 243 228 / 0.14), 0 4px 14px rgb(0 0 0 / 0.4); }
+@media (hover: hover) { html.ui-dark .onboard > .onboard-motion.onboard-motion:hover { background: #1b2b22; color: var(--k-text); } }
+html.ui-dark .keeps-mark { box-shadow: 0 4px 14px rgb(134 231 184 / 0.22); }
+html.ui-dark .group-preview { background: var(--fill-quiet); }
+/* Welcome, dark. */
+html.ui-dark .welcome.welcome {
+  --window: #1b1f1d; --content: #252a27; --label: #e8f3e4; --label-2: #b0bcb3; --accent: #4fc58f;
+  --mark: rgb(147 255 150 / 0.24); --em: #e8f3e4; --em2: #e8f3e4;
+  --shadow-ctrl: 0 0 0 1px #363d39, 0 1px 2px rgb(0 0 0 / 0.3);
+  color-scheme: dark; color: var(--label); background: #1b1f1d;
+}
+html.ui-dark .welcome.welcome .welcome-h em > span { color: #e8f3e4; -webkit-text-fill-color: #e8f3e4; }
+html.ui-dark .welcome.welcome .welcome-h em::before { background: rgb(147 255 150 / 0.24); }
+html.ui-dark .welcome .welcome-bar { box-shadow: var(--shadow-ctrl), 0 14px 40px rgb(0 0 0 / 0.35); }
+html.ui-dark .welcome .welcome-fig figcaption svg { color: #6fe0a6; }
+
+/* Light/dark switch at the top of sign-in and welcome. */
+.top-tools { display: inline-flex; align-items: center; gap: 8px; }
+.shore-theme { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--k-line, #e6ecd6); border-radius: 999px; background: var(--k-card, #fff); color: var(--k-text, #12301f); cursor: pointer; box-shadow: 0 1px 2px rgb(18 48 31 / 0.06); }
+.welcome .shore-theme { border-color: #e6ecd6; background: #fff; color: #12301f; }
+html.ui-dark .welcome .shore-theme { border-color: #363d39; background: #252a27; color: #e8f3e4; }
+.shore-theme svg { width: 17px; height: 17px; }
+@media (hover: hover) { .shore-theme:hover { border-color: #86e7b8; } }
+.shore-theme:focus-visible { outline: 2px solid #4fc58f; outline-offset: 2px; }
+@media (max-width: 520px) { .shore-theme { width: 40px; height: 40px; } }
+
+/* Mint buttons: no glow, just a hairline lift (none at all in dark). */
+.onboard .onboard-card .btn-default, .onboard .kf-primary, .welcome .welcome-bar .btn-default { box-shadow: 0 1px 2px rgb(18 48 31 / 0.12); }
+html.ui-dark .onboard .onboard-card .btn-default, html.ui-dark .onboard .kf-primary, html.ui-dark .welcome .welcome-bar .btn-default { box-shadow: none; }
+.keeps-mark, html.ui-dark .keeps-mark { box-shadow: none; }
+
+/* Phones: the intro headline sits a little lower, leaving the moving cards above it a clear gap. */
+@media (max-width: 520px) { .onboard-main .kf { margin-top: 22px; } }
