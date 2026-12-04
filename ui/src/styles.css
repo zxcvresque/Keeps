@@ -74,7 +74,7 @@
     --scrim: rgb(0 0 0 / 0.45);
     --pop-edge: rgba(255, 255, 255, 0.12);
     --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
-    --shadow-ctrl: 0 0.5px 1px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+    --shadow-ctrl: 0 0.5px 1px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.2);
   }
 }
 :root[data-theme='dark'] {
@@ -103,7 +103,7 @@
     --scrim: rgb(0 0 0 / 0.45);
     --pop-edge: rgba(255, 255, 255, 0.12);
     --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
-    --shadow-ctrl: 0 0.5px 1px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+    --shadow-ctrl: 0 0.5px 1px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.2);
     color-scheme: dark;
 }
 :root[data-theme='light'] { color-scheme: light; }
@@ -1072,10 +1072,6 @@ html:has(.window.phone), body:has(.window.phone) { overflow: hidden; height: 100
 /* Phone swipes: the card follows the finger; a label shows what letting go will do. */
 .phone .content.dragging .stage { transform: translate(var(--dx), calc(var(--dy) * 0.6)) rotate(calc(var(--dxn, 0) * 0.025deg)); transition: none; animation: none; }
 .phone .content .stage { transition: transform 240ms cubic-bezier(.2, 1.4, .4, 1); }
-.m-stamp { position: absolute; z-index: 5; top: 40%; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; font: 700 15px var(--font); color: #fff; opacity: 0; transition: opacity 120ms; pointer-events: none; }
-.m-stamp.move { opacity: 1; background: var(--accent); }
-.m-stamp.del { opacity: 1; background: var(--failed); }
-.m-stamp.later { opacity: 1; background: var(--cooldown); }
 .tg-open-pop { box-sizing: border-box; width: 300px; max-width: calc(100vw - 24px); white-space: normal; }
 .tg-open-pop a, .tg-open-pop small, .tg-open-pop b { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .tg-open-pop a { box-sizing: border-box; width: 100%; }
@@ -1265,7 +1261,7 @@ html:has(.window.phone), body:has(.window.phone) { overflow: hidden; height: 100
 .tour-sheet .tour-actions .btn { min-height: 44px; padding: 0 20px; }
 .tour-sheet .tour-nav .tool-btn { width: 44px; height: 44px; }
 @keyframes tour-sheet-in { from { opacity: 0; transform: translateY(16px); } }
-.tour-swipes { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
+.tour-swipes { display: flex; flex-wrap: wrap; gap: 14px; margin: 2px 0 4px; }
 .tour-swipes span { display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; }
 .tour-swipes .sw-file { background: var(--accent-wash); color: var(--accent-text); animation: sw-nudge-r 2.4s ease-in-out infinite; }
 .tour-swipes .sw-del { background: color-mix(in srgb, var(--failed) 12%, transparent); color: var(--failed); animation: sw-nudge-l 2.4s ease-in-out 0.8s infinite; }
@@ -1303,3 +1299,40 @@ html:has(.window.phone), body:has(.window.phone) { overflow: hidden; height: 100
 @media (prefers-reduced-motion: reduce) {
   .phone .content .stage, .phone .content::before { transition: none !important; animation: none !important; }
 }
+
+/* Quick sheet: all topics in a scrolling grid, suggested ones first with a sparkle. */
+.m-quick-grid { max-height: min(46vh, 320px); overflow-y: auto; overscroll-behavior: contain; padding: 1px; }
+.m-quick-grid button { min-height: 52px; }
+.m-quick-grid button.hinted { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.m-quick-grid button > svg { flex: none; margin-left: auto; color: var(--accent-text, var(--accent)); }
+.m-quick-h small { margin-left: 6px; font-weight: 500; color: var(--label-3); }
+
+/* Dry-run pill beside Sender: amber dot while nothing can leave Saved, green when Live. */
+.mode-pills { display: inline-flex; align-items: center; gap: 6px; }
+.dry-pill.on .dot { background: var(--cooldown); }
+.dry-pill.live .dot { background: var(--verified); }
+.dry-pill .dry-short { display: none; }
+.phone .dry-pill .dry-word { display: none; }
+.phone .dry-pill .dry-short { display: inline; }
+/* Short notices for switches (dry run, sender): top centre, out of the way of the move toast. */
+.notice-toast { position: fixed; left: 50%; top: calc(58px + env(safe-area-inset-top)); z-index: 95; transform: translate(-50%, -8px); display: inline-flex; align-items: center; gap: 8px; max-width: min(92vw, 460px); padding: 9px 14px; border-radius: 12px; background: var(--pop-solid); border: 1px solid var(--pop-line); color: var(--label); font-size: 0.8125rem; box-shadow: 0 10px 30px rgb(0 0 0 / 0.25); opacity: 0; pointer-events: none; transition: opacity 180ms, transform 220ms var(--ease-out); }
+.notice-toast.shown { opacity: 1; transform: translate(-50%, 0); }
+.notice-toast .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) { .notice-toast { transition: opacity 120ms; transform: translate(-50%, 0); } }
+
+/* Swipe labels: on the side the card is heading, filling in as you drag; solid with "Let go" once it counts. */
+.m-stamp { --tone: var(--accent); position: absolute; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 16px; border: 2px solid var(--tone); background: color-mix(in srgb, var(--tone) 14%, var(--pop-solid)); color: var(--tone); opacity: calc(0.35 + var(--p) * 0.65); pointer-events: none; overflow: hidden; box-shadow: 0 8px 24px rgb(0 0 0 / 0.22); transition: background 140ms, color 140ms, transform 160ms cubic-bezier(.2, 1.4, .4, 1); }
+.m-stamp::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--p) * 100%); background: var(--tone); }
+.m-stamp-move { top: 22%; left: 18px; transform: rotate(-7deg); }
+.m-stamp-del { --tone: var(--failed); top: 22%; right: 18px; transform: rotate(7deg); }
+.m-stamp-later { --tone: var(--cooldown); bottom: 20%; left: 50%; transform: translateX(-50%); }
+.m-stamp-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--tone); color: #fff; flex: none; }
+.m-stamp-text { display: flex; flex-direction: column; line-height: 1.15; }
+.m-stamp-text b { font: 700 15px var(--font); letter-spacing: -0.01em; }
+.m-stamp-text small { font-size: 11px; font-weight: 600; opacity: 0.8; }
+.m-stamp.armed { background: var(--tone); color: #fff; }
+.m-stamp.armed .m-stamp-ico { background: rgb(255 255 255 / 0.22); }
+.m-stamp-move.armed { transform: rotate(-7deg) scale(1.06); }
+.m-stamp-del.armed { transform: rotate(7deg) scale(1.06); }
+.m-stamp-later.armed { transform: translateX(-50%) scale(1.06); }
+@media (prefers-reduced-motion: reduce) { .m-stamp { transition: none; } }

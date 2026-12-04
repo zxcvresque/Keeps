@@ -318,9 +318,6 @@ div.onboard.onboard {
 
 /* ---------- after sign-in: AI helper (optional) and the group, while Saved is read in the background ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.bg-reading { display: flex; align-items: center; gap: 10px; margin: -2px 0 2px; color: var(--k-muted); font-size: 11.5px; }
-.bg-reading-bar { flex: none; width: 64px; height: 4px; border-radius: 99px; background: var(--k-line); overflow: hidden; }
-.bg-reading-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #93ff96, #4fc58f); transition: width 400ms var(--ease-out); }
 .ai-points { margin-top: 0; }
 .ai-points li span:last-child { color: var(--k-muted); }
 .ai-points b { color: var(--k-text); }
@@ -435,7 +432,6 @@ div.onboard.onboard--motion { padding-bottom: 20px; }
   /* The photo row already shows the pick, and the name field the name. */
   .group-card .group-preview { display: none; }
   .photo-pick.photo-later { font-size: 0.5625rem; }
-  .bg-reading { margin-top: -2px; }
 }
 /* Keyboard open: only the card, scrolled so the field you're typing in stays in view. */
 .kb-open div.onboard.onboard { height: var(--vvh, 100dvh); }
@@ -444,8 +440,8 @@ div.onboard.onboard--motion { padding-bottom: 20px; }
 .kb-open .onboard .onboard-lede { display: none; }
 
 /* The Keeps mark, as on the landing page. */
-.keeps-mark { display: inline-grid; place-items: center; flex: none; border-radius: 28%; background: linear-gradient(160deg, #b2ffa8, #86e7b8); color: #0e2a1a; box-shadow: 0 4px 12px rgba(134, 231, 184, 0.55); }
-.keeps-mark svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.keeps-mark { display: inline-block; flex: none; object-fit: contain; }
+
 
 /* The intro shows the moving saved-message cards too: a stronger backdrop, and see-through feature cells. */
 div.onboard:has(.kf) > .onboard-backdrop { opacity: 0.7; }
@@ -459,39 +455,39 @@ div.onboard:has(.kf) > .onboard-backdrop { opacity: 0.7; }
 /* ================= Shore, dark: the same mint on a deep green-black, when the system or Settings asks for dark =================
    html.ui-dark is set in main.tsx from the app theme (or the system when the theme is Auto). */
 html.ui-dark div.onboard.onboard {
-  --k-bg: #1b1f1d; --k-card: #252a27; --k-line: #363d39; --k-line2: #454e48;
+  --k-bg: #000000; --k-card: #0d0f0e; --k-line: #1e2320; --k-line2: #2a302c;
   --k-text: #e8f3e4; --k-muted: #b0bcb3; --k-faint: #8a978e; --k-glow: rgb(134 231 184 / 0.25);
-  --tg: #6fe0a6; --accent: #4fc58f; --content: #252a27; --fill-quiet: rgb(232 243 228 / 0.07);
-  --label: #e8f3e4; --label-2: #b0bcb3; --label-3: #8a978e; --separator: #363d39; --window: #1b1f1d;
+  --tg: #6fe0a6; --accent: #4fc58f; --content: #0d0f0e; --fill-quiet: rgb(232 243 228 / 0.07);
+  --label: #e8f3e4; --label-2: #b0bcb3; --label-3: #8a978e; --separator: #1e2320; --window: #000000;
   color-scheme: dark; color: var(--k-text); background: var(--k-bg);
 }
-html.ui-dark .landing-wrap { background: #1b1f1d; }
-html.ui-dark .onboard .onboard-card { background: rgb(37 42 39 / 0.92); box-shadow: inset 0 0 0 1px var(--k-line), 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 50px rgb(0 0 0 / 0.45); }
-@media (max-width: 520px) { html.ui-dark .onboard .onboard-card { background: rgb(37 42 39 / 0.88); } }
-html.ui-dark .onboard .onboard-card h1 em, html.ui-dark .kf-h em, html.ui-dark .onboard .onboard-card .intro-h em { color: var(--k-text); background: linear-gradient(transparent 55%, rgb(147 255 150 / 0.24) 55%, rgb(147 255 150 / 0.24) 92%, transparent 92%); }
-html.ui-dark .onboard .field input { background: #202422; color: var(--k-text); box-shadow: inset 0 0 0 1px var(--k-line2); }
+html.ui-dark .landing-wrap { background: #000000; }
+html.ui-dark .onboard .onboard-card { background: rgb(13 15 14 / 0.92); box-shadow: inset 0 0 0 1px var(--k-line), 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 50px rgb(0 0 0 / 0.45); }
+@media (max-width: 520px) { html.ui-dark .onboard .onboard-card { background: rgb(13 15 14 / 0.88); } }
+html.ui-dark .onboard .onboard-card h1 em, html.ui-dark .kf-h em, html.ui-dark .onboard .onboard-card .intro-h em { color: var(--k-text); background: linear-gradient(transparent 55%, rgb(147 255 150 / 0.45) 55%, rgb(147 255 150 / 0.45) 92%, transparent 92%); }
+html.ui-dark .onboard .field input { background: #050606; color: var(--k-text); box-shadow: inset 0 0 0 1px var(--k-line2); }
 html.ui-dark .onboard .field input::placeholder { color: #6c8473; }
 html.ui-dark .onboard .howto a, html.ui-dark .onboard .field-hint a { color: #7ee3ae; }
-html.ui-dark .kf .kf-list li { background: rgb(37 42 39 / 0.74); color: var(--k-text); box-shadow: inset 0 0 0 1px var(--k-line); }
+html.ui-dark .kf .kf-list li { background: rgb(13 15 14 / 0.74); color: var(--k-text); box-shadow: inset 0 0 0 1px var(--k-line); }
 html.ui-dark .kf-ico, html.ui-dark .intro-ico { background: rgb(147 255 150 / 0.12); color: #93ff96; }
 html.ui-dark .kf-list li::after { background: radial-gradient(120% 90% at 0% 0%, rgb(147 255 150 / 0.1), transparent 60%); }
-html.ui-dark .onboard .ai-providers button.on { background: #363d39; color: var(--k-text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.4); }
-html.ui-dark .photo-pick.on { box-shadow: 0 0 0 2px #1b1f1d, 0 0 0 4px #4fc58f; }
-html.ui-dark .onboard > .onboard-backdrop { opacity: 0.38; }
-html.ui-dark div.onboard:has(.kf) > .onboard-backdrop { opacity: 0.42; }
-html.ui-dark .onboard > .onboard-motion.onboard-motion { background: rgb(37 42 39 / 0.82); color: var(--k-muted); box-shadow: 0 0 0 0.5px rgb(232 243 228 / 0.14), 0 4px 14px rgb(0 0 0 / 0.4); }
+html.ui-dark .onboard .ai-providers button.on { background: #1e2320; color: var(--k-text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.4); }
+html.ui-dark .photo-pick.on { box-shadow: 0 0 0 2px #000000, 0 0 0 4px #4fc58f; }
+html.ui-dark .onboard > .onboard-backdrop { opacity: 0.62; }
+html.ui-dark div.onboard:has(.kf) > .onboard-backdrop { opacity: 0.66; }
+html.ui-dark .onboard > .onboard-motion.onboard-motion { background: rgb(13 15 14 / 0.82); color: var(--k-muted); box-shadow: 0 0 0 0.5px rgb(232 243 228 / 0.14), 0 4px 14px rgb(0 0 0 / 0.4); }
 @media (hover: hover) { html.ui-dark .onboard > .onboard-motion.onboard-motion:hover { background: #1b2b22; color: var(--k-text); } }
-html.ui-dark .keeps-mark { box-shadow: 0 4px 14px rgb(134 231 184 / 0.22); }
+
 html.ui-dark .group-preview { background: var(--fill-quiet); }
 /* Welcome, dark. */
 html.ui-dark .welcome.welcome {
-  --window: #1b1f1d; --content: #252a27; --label: #e8f3e4; --label-2: #b0bcb3; --accent: #4fc58f;
+  --window: #000000; --content: #0d0f0e; --label: #e8f3e4; --label-2: #b0bcb3; --accent: #4fc58f;
   --mark: rgb(147 255 150 / 0.24); --em: #e8f3e4; --em2: #e8f3e4;
-  --shadow-ctrl: 0 0 0 1px #363d39, 0 1px 2px rgb(0 0 0 / 0.3);
-  color-scheme: dark; color: var(--label); background: #1b1f1d;
+  --shadow-ctrl: 0 0 0 1px #1e2320, 0 1px 2px rgb(0 0 0 / 0.3);
+  color-scheme: dark; color: var(--label); background: #000000;
 }
 html.ui-dark .welcome.welcome .welcome-h em > span { color: #e8f3e4; -webkit-text-fill-color: #e8f3e4; }
-html.ui-dark .welcome.welcome .welcome-h em::before { background: rgb(147 255 150 / 0.24); }
+html.ui-dark .welcome.welcome .welcome-h em::before { background: rgb(147 255 150 / 0.45); }
 html.ui-dark .welcome .welcome-bar { box-shadow: var(--shadow-ctrl), 0 14px 40px rgb(0 0 0 / 0.35); }
 html.ui-dark .welcome .welcome-fig figcaption svg { color: #6fe0a6; }
 
@@ -499,7 +495,7 @@ html.ui-dark .welcome .welcome-fig figcaption svg { color: #6fe0a6; }
 .top-tools { display: inline-flex; align-items: center; gap: 8px; }
 .shore-theme { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--k-line, #e6ecd6); border-radius: 999px; background: var(--k-card, #fff); color: var(--k-text, #12301f); cursor: pointer; box-shadow: 0 1px 2px rgb(18 48 31 / 0.06); }
 .welcome .shore-theme { border-color: #e6ecd6; background: #fff; color: #12301f; }
-html.ui-dark .welcome .shore-theme { border-color: #363d39; background: #252a27; color: #e8f3e4; }
+html.ui-dark .welcome .shore-theme { border-color: #1e2320; background: #0d0f0e; color: #e8f3e4; }
 .shore-theme svg { width: 17px; height: 17px; }
 @media (hover: hover) { .shore-theme:hover { border-color: #86e7b8; } }
 .shore-theme:focus-visible { outline: 2px solid #4fc58f; outline-offset: 2px; }
@@ -510,5 +506,18 @@ html.ui-dark .welcome .shore-theme { border-color: #363d39; background: #252a27;
 html.ui-dark .onboard .onboard-card .btn-default, html.ui-dark .onboard .kf-primary, html.ui-dark .welcome .welcome-bar .btn-default { box-shadow: none; }
 .keeps-mark, html.ui-dark .keeps-mark { box-shadow: none; }
 
-/* Phones: the intro headline sits a little lower, leaving the moving cards above it a clear gap. */
-@media (max-width: 520px) { .onboard-main .kf { margin-top: 22px; } }
+/* Phones: the step sits low, so all the free height is above it and the card globe has room to turn. */
+@media (max-width: 520px) { html:not(.kb-open) .onboard:not([data-globe=false]) .onboard-main { align-items: end; } }
+
+/* The name box's suggest button: an icon, so the typed name keeps the room. */
+.onboard .name-shuffle { width: 32px; padding: 0; display: grid; place-items: center; }
+.onboard .field-wrap:has(.name-shuffle) input { padding-right: 44px; }
+
+/* Footnotes: the lock sits inline with the first word, so wrapped text stays centred under it. */
+.onboard .onboard-foot { display: block; text-wrap: balance; }
+.onboard .onboard-foot svg { display: inline-block; vertical-align: -1px; margin-right: 5px; }
+
+/* Sign-in: a new code, or a different number, without starting over. */
+.onboard .auth-alt { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 12px; margin-top: -4px; }
+.onboard .auth-alt .btn { height: 32px; font-size: 0.8125rem; color: var(--k-muted); }
+.onboard .form-note { margin: 0; font-size: 0.8125rem; color: var(--k-muted); }

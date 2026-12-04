@@ -22,7 +22,7 @@ import { Filmstrip } from './Filmstrip.tsx'
 import { Inspector } from './Inspector.tsx'
 import { Toast } from './Toast.tsx'
 import { QuickLook } from './QuickLook.tsx'
-import { FirstRun, readingClock, READ_MIN_MS } from './Onboarding.tsx'
+import { FirstRun, NewGroupOnly, readingClock, READ_MIN_MS } from './Onboarding.tsx'
 import { Welcome } from './Welcome.tsx'
 import { Palette } from './Palette.tsx'
 import { Shortcuts } from './Shortcuts.tsx'
@@ -742,6 +742,8 @@ export function App() {
       </>
     )
   }
+  // /?newgroup: just the create-a-group step, for a signed-in account.
+  if (state && !state.demo && state.auth === 'ready' && params.has('newgroup')) return <NewGroupOnly progress={state.index} />
   if (shownKey === 'first' || shownKey === 'boot')
     return (
       <FirstRun
@@ -885,11 +887,21 @@ export function App() {
           else if (d.dy > 110 && d.dy > Math.abs(d.dx)) { buzz(); fly('d', () => phoneDo(false, skip)) }
         }}
       >
-        {drag && (
-          <div className={`m-stamp ${drag.dx > 40 && Math.abs(drag.dx) > Math.abs(drag.dy) ? 'move' : drag.dx < -40 && Math.abs(drag.dx) > Math.abs(drag.dy) ? 'del' : drag.dy > 50 ? 'later' : ''}`} aria-hidden="true">
-            {drag.dx > 40 && Math.abs(drag.dx) > Math.abs(drag.dy) ? 'File in topic →' : drag.dx < -40 && Math.abs(drag.dx) > Math.abs(drag.dy) ? '← Delete' : drag.dy > 50 ? 'Later ↓' : ''}
-          </div>
-        )}
+        {drag && (() => {
+          // Which way the card is heading, and how close it is to counting (right/left 90px, down 110px).
+          const side = Math.abs(drag.dx) > Math.abs(drag.dy)
+          const dir = side && drag.dx > 24 ? 'move' : side && drag.dx < -24 ? 'del' : !side && drag.dy > 30 ? 'later' : ''
+          if (!dir) return null
+          const p = Math.min(1, dir === 'later' ? drag.dy / 110 : Math.abs(drag.dx) / 90)
+          const armed = p >= 1
+          const [icon, label] = dir === 'move' ? (['enter', 'File in a topic'] as const) : dir === 'del' ? (['trash', 'Delete'] as const) : (['skip', 'Skip for later'] as const)
+          return (
+            <div className={`m-stamp m-stamp-${dir} ${armed ? 'armed' : ''}`} style={{ '--p': p } as React.CSSProperties} aria-hidden="true">
+              <span className="m-stamp-ico"><Icon name={icon} size={16} /></span>
+              <span className="m-stamp-text"><b>{label}</b><small>{armed ? 'Let go' : 'Keep going'}</small></span>
+            </div>
+          )
+        })()}
         {filter.startsWith('rule:') && rules.find((r) => `rule:${r.id}` === filter) ? (
           (() => {
             const r = rules.find((x) => `rule:${x.id}` === filter)!
@@ -1003,6 +1015,7 @@ export function App() {
             Clear
           </button>
         </div>
+        <ModeNotice dryRun={!!state.summary.dryRun} hidden={!!state.summary.dropAuthor} />
         <Toast toast={state.summary.toast} onUndo={() => void undo()} error={error} onDismissError={() => setError(null)} />
       </main>
       {phone && groupsOpen && (
@@ -1025,20 +1038,24 @@ export function App() {
         <>
           <div className="m-scrim" onClick={() => setQuickOpen(false)} />
           <div className="m-quick" role="dialog" aria-label="File in topic">
-            <p className="m-quick-h">File in…</p>
+            <p className="m-quick-h">File in… <small>Suggested first</small></p>
+            {/* Every topic, so the first swipe already offers them all; suggested and recent ones come first. */}
             <div className="m-quick-grid">
-              {[...suggestions.map((s) => topicById.get(s.topicId)).filter((t): t is Topic => !!t), ...recent]
+              {[...suggestions.map((s) => topicById.get(s.topicId)).filter((t): t is Topic => !!t), ...recent, ...topics.filter((t) => !t.closed)]
                 .filter((t, i, all) => all.findIndex((x) => x.id === t.id) === i)
-                .slice(0, 4)
-                .map((t) => (
-                  <button key={t.id} onClick={() => { buzz(); setQuickOpen(false); phoneDo(true, () => moveTo(t.id)) }}>
-                    <i style={{ background: topicColor(t.iconColor) }} />
-                    <span>{t.title}</span>
-                  </button>
-                ))}
+                .map((t) => {
+                  const hinted = suggestions.some((s) => s.topicId === t.id)
+                  return (
+                    <button key={t.id} className={hinted ? 'hinted' : ''} onClick={() => { buzz(); setQuickOpen(false); phoneDo(true, () => moveTo(t.id)) }}>
+                      <i style={{ background: topicColor(t.iconColor) }} />
+                      <span>{t.title}</span>
+                      {hinted && <Icon name="sparkles" size={12} />}
+                    </button>
+                  )
+                })}
             </div>
             <div className="m-quick-foot">
-              <button className="btn" onClick={() => { setQuickOpen(false); setSheetOpen(true) }}>All topics or new…</button>
+              <button className="btn" onClick={() => { setQuickOpen(false); setSheetOpen(true) }}>Search or new topic…</button>
               <button className="btn btn-plain" onClick={() => setQuickOpen(false)}>Cancel</button>
             </div>
           </div>
@@ -1128,6 +1145,37 @@ export function App() {
         />
       )}
       {tourOpen && <Tour onClose={() => setTourOpen(false)} />}
+    </div>
+  )
+}
+
+/** A short notice whenever Dry run or Sender changes, from any device or window. Silent on first load. */
+function ModeNotice({ dryRun, hidden }: { dryRun: boolean; hidden: boolean }) {
+  const last = useRef<{ dryRun: boolean; hidden: boolean } | null>(null)
+  const [note, setNote] = useState<{ text: string; color: string; at: number } | null>(null)
+  useEffect(() => {
+    const prev = last.current
+    last.current = { dryRun, hidden }
+    if (!prev) return
+    if (prev.dryRun !== dryRun)
+      setNote(dryRun
+        ? { text: 'Dry run on: nothing will leave Saved.', color: 'var(--cooldown)', at: Date.now() }
+        : { text: 'Live: checked moves now leave Saved.', color: 'var(--verified)', at: Date.now() })
+    else if (prev.hidden !== hidden)
+      setNote(hidden
+        ? { text: 'Sender hidden: copies look sent by you.', color: 'var(--label-3)', at: Date.now() }
+        : { text: 'Sender shown: copies keep “Forwarded from”.', color: 'var(--verified)', at: Date.now() })
+  }, [dryRun, hidden])
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (!note) return
+    setShown(true)
+    const t = setTimeout(() => setShown(false), 2800)
+    return () => clearTimeout(t)
+  }, [note])
+  return (
+    <div className={`notice-toast ${shown ? 'shown' : ''}`} role="status" aria-live="polite">
+      {note && <><span className="dot" style={{ background: note.color }} />{note.text}</>}
     </div>
   )
 }

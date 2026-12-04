@@ -206,6 +206,22 @@ export function ThemeButton({ className = 'tool-btn' }: { className?: string }) 
   )
 }
 
+/** Dry run, always in view: on, nothing ever leaves Saved; off ("Live"), verified moves leave Saved. Opens the switch. */
+function DryRunPill({ on, onOpen }: { on: boolean; onOpen(): void }) {
+  return (
+    <button
+      className={`sender-toggle dry-pill ${on ? 'on' : 'live'}`}
+      onClick={onOpen}
+      aria-label={on ? 'Dry run is on: nothing leaves Saved. Open to change.' : 'Dry run is off: verified moves leave Saved. Open to change.'}
+      title={on ? 'Dry run on: copies are made and checked, nothing is deleted from Saved.\nClick to change.' : 'Dry run off: checked moves leave Saved after the grace window.\nClick to change.'}
+    >
+      <span className="dot" />
+      <span className="dry-word">Dry run<span className="sender-label">: </span><b className="sender-state">{on ? 'on' : 'off'}</b></span>
+      <span className="dry-short">{on ? 'Dry run' : 'Live'}</span>
+    </button>
+  )
+}
+
 /** Whether copies keep "Forwarded from": always in view, since it changes every move. */
 function SenderToggle({ hidden }: { hidden: boolean }) {
   return (
@@ -218,7 +234,7 @@ function SenderToggle({ hidden }: { hidden: boolean }) {
       onClick={() => void api('/api/settings/drop-author', { on: !hidden })}
     >
       <span className="dot" />
-      Sender<span className="sender-label">: </span><b className="sender-state">{hidden ? "hidden" : "shown"}</b>
+      <span>Sender<span className="sender-label">: </span><b className="sender-state">{hidden ? "hidden" : "shown"}</b></span>
     </button>
   )
 }
@@ -282,9 +298,9 @@ function SettingsButton() {
     const r = await api<{ file: string }>('/api/backup', {}).catch(() => null)
     setBackup({ last: r?.file ?? backup.last })
   }
-  const [cache, setCache] = useState<{ bytes: number; busy?: boolean; confirm?: boolean; done?: number } | null>(null)
+  const [cache, setCache] = useState<{ bytes: number; device?: string; busy?: boolean; confirm?: boolean; done?: number } | null>(null)
   useEffect(() => {
-    if (open) void api<{ bytes: number }>('/api/cache').then((c) => setCache({ bytes: c.bytes })).catch(() => {})
+    if (open) void api<{ bytes: number; device?: string }>('/api/cache').then((c) => setCache({ bytes: c.bytes, device: c.device })).catch(() => {})
   }, [open])
   const clearCache = async () => {
     setCache((c) => c && { ...c, busy: true, confirm: false })
@@ -412,7 +428,7 @@ function SettingsButton() {
                   ? `Cleared ${mb(cache.done)}. Pictures download again as you view them`
                   : cache?.confirm
                     ? 'Previews, video frames and chat photos are deleted. Messages and decisions stay.'
-                    : `Previews, video frames and chat photos kept on this Mac${cache ? ` · ${mb(cache.bytes)}` : ''}`}
+                    : `Previews, video frames and chat photos kept on your ${cache?.device || 'device'}${cache ? ` · ${mb(cache.bytes)}` : ''}`}
               </small>
             </span>
             {cache?.confirm ? (
@@ -486,11 +502,6 @@ export function Toolbar({
         </button>
         <h1 className="window-title">Saved Messages</h1>
         {state.demo && <span className="badge">Demo · synthetic data</span>}
-        {state.summary.dryRun && (
-          <button className="badge badge-warn badge-btn" onClick={() => setOpen(true)} title="Nothing leaves Saved. Click to change.">
-            Dry run
-          </button>
-        )}
       </div>
       <Activity state={state} open={open} onOpen={() => setOpen((v) => !v)} />
       <div className="toolbar-right">
@@ -499,7 +510,10 @@ export function Toolbar({
             <Icon name="search" />
           </button>
         )}
-        <SenderToggle hidden={!!state.summary.dropAuthor} />
+        <span className="mode-pills" data-tour="modes">
+          <DryRunPill on={!!state.summary.dryRun} onOpen={() => setOpen(true)} />
+          <SenderToggle hidden={!!state.summary.dropAuthor} />
+        </span>
         {setupBad && (
           <button className="tool-btn tool-warn" onClick={() => setOpen(true)} aria-label="Setup needs attention">
             <Icon name="warn" />

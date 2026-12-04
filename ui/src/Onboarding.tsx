@@ -67,14 +67,18 @@ function MotionBackdrop() {
       if (!content) return (bands = [])
       // A clear gap on the content's side, so a tilted card never touches the headline.
       const upper = { y: (top ? top.bottom : box.top) + 6 - box.top, h: content.top - 18 - (top ? top.bottom + 6 : box.top) }
-      const lower = { y: content.bottom + 18 - box.top, h: box.bottom - 64 - (content.bottom + 18) }
-      bands = [upper, lower].filter((b) => b.h >= 46)
+      const lower = { y: content.bottom + 18 - box.top, h: box.bottom - 58 - (content.bottom + 18) }
+      bands = [upper, lower].filter((b) => b.h >= 40)
+      // Too little free height for a globe: centre the step instead of leaving an empty gap above it.
+      const roomy = upper.h + lower.h >= 72
+      if (shell instanceof HTMLElement && shell.dataset.globe !== String(roomy)) shell.dataset.globe = String(roomy)
     }
 
     const paint = () => {
       const compact = width <= 520
       if (compact) {
-        // Two rows of small cards, evenly spaced, gliding sideways in opposite directions; never behind text.
+        // A turning ring of cards in each free band (above and below the text), the phone-sized take on the
+        // desktop spheres: cards at the front are larger and clearer, the ones behind smaller and fainter.
         if (performance.now() - measured > 600) measureBands()
         const per = backdropPoints.length / 2
         for (let index = 0; index < backdropPoints.length; index++) {
@@ -86,17 +90,26 @@ function MotionBackdrop() {
             node.style.opacity = '0'
             continue
           }
-          // Real card height plus room for the 3° tilt, so the scaled card fits inside its band.
+          // The same turning globe as on desktop: a true sphere, centred in the free band and sized to it.
+          // A band too short for a round globe shows none rather than a flattened one.
           const cardH = node.offsetHeight || 88
-          const scale = Math.min(0.62, band.h / (cardH + 14))
-          const gap = 124 * scale + 14
-          const loop = per * gap
-          const at = (index % per) * gap + phase.current * 260 * (row ? -1 : 1)
-          const x = (((at % loop) + loop) % loop) - gap
-          const y = band.y + band.h / 2
-          node.style.transform = `translate3d(${x - 62 + 62 * scale}px, ${y - cardH / 2}px, 0) rotate(${index % 2 ? 3 : -3}deg) scale(${scale})`
-          node.style.opacity = '0.9'
-          node.style.zIndex = '1'
+          const size = Math.min(band.h, width * 0.62)
+          if (size < 64) {
+            node.style.opacity = '0'
+            continue
+          }
+          const point = backdropPoints[index]!
+          const angle = phase.current * 1.6 * point.side + (point.side > 0 ? 0.7 : 0)
+          const x = point.x * Math.cos(angle) + point.z * Math.sin(angle)
+          const z = -point.x * Math.sin(angle) + point.z * Math.cos(angle)
+          const base = Math.min(0.5, size / (cardH * 3.1))
+          const r = (size - cardH * base * 1.2) / 2
+          const perspective = 500 / (500 - z * r)
+          const cx = width / 2
+          const cy = band.y + band.h / 2
+          node.style.transform = `translate3d(${cx + x * r * perspective - 62}px, ${cy + point.y * r * perspective - cardH / 2}px, 0) rotate(${x * 11 + point.y * 5}deg) scale(${base * perspective})`
+          node.style.opacity = String(0.18 + ((z + 1) / 2) * 0.72)
+          node.style.zIndex = String(Math.round((z + 1) * 50))
         }
         return
       }
@@ -211,24 +224,6 @@ function Steps({ at, label }: { at: 1 | 2 | 3 | 4; label?: string }) {
   )
 }
 
-/** While the AI and group steps are up, Keeps is already reading Saved: a quiet line says how far it got. */
-function BgReading({ progress }: { progress: AppState['index'] }) {
-  const pct = progress.total ? Math.min(100, (progress.fetched / progress.total) * 100) : 0
-  const done = progress.phase === 'done' || (progress.total > 0 && progress.fetched >= progress.total)
-  return (
-    <div className="bg-reading" role="status">
-      <span className="bg-reading-bar"><i style={{ width: `${done ? 100 : Math.max(3, pct)}%` }} /></span>
-      <span className="num">
-        {done
-          ? `All ${nf.format(progress.total || progress.fetched)} messages read`
-          : progress.phase === 'dialogs'
-            ? 'Finding your saved chats in the background…'
-            : `Reading in the background · ${nf.format(progress.fetched)}${progress.total ? ` of ${nf.format(progress.total)}` : ''}`}
-      </span>
-    </div>
-  )
-}
-
 function Lock() {
   return (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -321,6 +316,7 @@ function Code({ state, onState }: { state: Exclude<Auth, 'need_setup'>; onState(
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
   const step = {
     need_phone: { title: 'Sign in to Telegram', label: 'Phone number', type: 'tel', path: '/api/auth/phone', key: 'phone' },
     need_code: { title: 'Enter the code', label: 'Login code', type: 'text', path: '/api/auth/code', key: 'code' },
@@ -333,15 +329,45 @@ function Code({ state, onState }: { state: Exclude<Auth, 'need_setup'>; onState(
     setBusy(true)
     setError(null)
     try {
-      if (FAKE) await wait(450)
+      if (FAKE) {
+        await wait(450)
+        // Test funnel: try the error screens. Code 00000 is wrong, 99999 has expired; password "wrong" is wrong.
+        if (state === 'need_code' && value.trim() === '00000') throw Object.assign(new Error('That code is not right. Check the newest message from Telegram and try again.'), { code: 'code_invalid' })
+        if (state === 'need_code' && value.trim() === '99999') throw Object.assign(new Error('That code has expired. Send a new one.'), { code: 'code_expired' })
+        if (state === 'need_password' && value === 'wrong') throw Object.assign(new Error('Wrong password. It is your Telegram cloud password (two-step verification).'), { code: 'password_invalid' })
+      }
       const r = FAKE ? { state: (state === 'need_phone' ? 'need_code' : 'ready') as Auth } : await api<{ state: Auth }>(step.path, { [step.key]: value })
       setValue('')
+      setNote(null)
       onState(r.state)
+    } catch (err) {
+      setError((err as Error).message)
+      // A wrong code or password is cleared so the next try starts fresh; a phone number is kept to fix.
+      if (state !== 'need_phone') setValue('')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const resend = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      if (FAKE) await wait(450)
+      else onState((await api<{ state: Auth }>('/api/auth/resend', {})).state)
+      setValue('')
+      setNote('A new code is on its way. Only the newest one works.')
     } catch (err) {
       setError((err as Error).message)
     } finally {
       setBusy(false)
     }
+  }
+  const otherNumber = async () => {
+    setError(null)
+    setNote(null)
+    setValue('')
+    if (!FAKE) await api('/api/auth/restart', {}).catch(() => {})
+    onState('need_phone')
   }
   const code = state === 'need_code'
   return (
@@ -372,9 +398,16 @@ function Code({ state, onState }: { state: Exclude<Auth, 'need_setup'>; onState(
             <Icon name="warn" size={14} /> {error}
           </p>
         )}
+        {note && !error && <p className="form-note" role="status">{note}</p>}
         <button className="btn btn-default" disabled={busy || !value}>
           {busy ? 'Checking…' : 'Continue'}
         </button>
+        {state !== 'need_phone' && (
+          <div className="auth-alt">
+            {code && <button type="button" className="btn btn-plain" onClick={() => void resend()} disabled={busy}>Send a new code</button>}
+            <button type="button" className="btn btn-plain" onClick={() => void otherNumber()} disabled={busy}>Use a different number</button>
+          </div>
+        )}
         <p className="onboard-foot">
           <Lock /> Your session stays on this device in <code>~/.tg-saved-sorter</code>.
         </p>
@@ -417,7 +450,6 @@ function AiStep({ progress, onDone }: { progress: AppState['index']; onDone(): v
   return (
     <form className="onboard-card" onSubmit={submit}>
       <Steps at={3} />
-      <BgReading progress={progress} />
       <h1>
         An AI helper, <em><span>if you like</span></em>
       </h1>
@@ -461,9 +493,16 @@ function AiStep({ progress, onDone }: { progress: AppState['index']; onDone(): v
 }
 
 /** Keeps creates the forum group it sorts into: you pick its name and photo (or keep a group you have). */
+// Names offered for the new group; the button in the name box steps through them.
+const GROUP_NAMES = ['Keeps', 'Found Things', 'The Good Pile', 'Little Library', 'Second Brain', 'Neatly Kept', 'Stash, Sorted', 'Worth Keeping', 'Tidy Corner', 'Pocket Archive']
+const nextName = (current: string) => {
+  const at = GROUP_NAMES.indexOf(current)
+  return GROUP_NAMES[(at + 1) % GROUP_NAMES.length]!
+}
+
 function GroupStep({ progress, onDone }: { progress: AppState['index']; onDone(): void }) {
-  const [name, setName] = useState('Saved, sorted')
-  const [pick, setPick] = useState<string>('sphere') // a preset id, 'own' or 'later'
+  const [name, setName] = useState(GROUP_NAMES[0])
+  const [pick, setPick] = useState<string>('tray') // a preset id, 'own' or 'later'
   const [own, setOwn] = useState<string | null>(null)
   const [existing, setExisting] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -509,7 +548,6 @@ function GroupStep({ progress, onDone }: { progress: AppState['index']; onDone()
     return (
       <form className="onboard-card" onSubmit={submit}>
         <Steps at={4} />
-        <BgReading progress={progress} />
         <h1>Telegram says <em><span>you're full</span></em></h1>
         <p className="onboard-lede">You're in as many groups and channels as Telegram allows, so Keeps can't make a new one yet.</p>
         <ol className="limit-steps">
@@ -528,7 +566,6 @@ function GroupStep({ progress, onDone }: { progress: AppState['index']; onDone()
     return (
       <form className="onboard-card" onSubmit={submit}>
         <Steps at={4} />
-        <BgReading progress={progress} />
         <h1>Use your <em><span>own group</span></em></h1>
         <p className="onboard-lede">Any Telegram group with Topics turned on, where you can post. Its ID starts with -100.</p>
         <label className="field">
@@ -551,7 +588,6 @@ function GroupStep({ progress, onDone }: { progress: AppState['index']; onDone()
   return (
     <form className="onboard-card group-card" onSubmit={submit}>
       <Steps at={4} />
-      <BgReading progress={progress} />
       <h1>Name your <em><span>group</span></em></h1>
       <p className="onboard-lede">Keeps creates a private Telegram group with Topics for you. Each topic is a folder for your saves, and only you are in it.</p>
       <div className="group-preview" aria-hidden="true">
@@ -563,7 +599,12 @@ function GroupStep({ progress, onDone }: { progress: AppState['index']; onDone()
       </div>
       <label className="field">
         <span>Group name</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={128} autoFocus autoComplete="off" required />
+        <span className="field-wrap">
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={128} autoFocus autoComplete="off" required />
+          <button type="button" className="field-toggle name-shuffle" aria-label="Suggest another name" title="Suggest another name" onClick={() => setName(nextName(name))}>
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.2h-3.2" /></svg>
+          </button>
+        </span>
       </label>
       <div className="field">
         <span>Group photo</span>
@@ -604,7 +645,7 @@ function GroupStep({ progress, onDone }: { progress: AppState['index']; onDone()
 
 /** When the reading screen first came up: the app keeps it on screen at least READ_MIN_MS, even when reading was quick. */
 export const readingClock = { at: 0 }
-export const READ_MIN_MS = 3000
+export const READ_MIN_MS = 4500
 
 function Reading({ progress, onRetry }: { progress: AppState['index']; onRetry(): void }) {
   const pct = progress.total ? Math.min(100, (progress.fetched / progress.total) * 100) : 0
@@ -746,13 +787,14 @@ export function FirstRun({
     localStorage.setItem('keeps-intro-seen', '1')
     setPhase('connect')
   }
+  // The test funnel always shows the AI step; for real, it's skipped once done (or when a Groq key is set).
+  const [aiDone, setAiDone] = useState(() => groq || (!FAKE && localStorage.getItem('keeps-ai-step') === 'done'))
   if (phase === 'landing')
     return (
       <div className={`landing-wrap ${leaving ? 'leaving' : ''}`}>
         <LandingFrame onStart={toFeatures} />
       </div>
     )
-  const [aiDone, setAiDone] = useState(() => groq || localStorage.getItem('keeps-ai-step') === 'done')
   // After sign-in: the AI step (optional), then the group, while the messages are read in the background.
   const step =
     phase === 'features' ? 'features'
@@ -776,6 +818,29 @@ export function FirstRun({
           <Reading progress={progress} onRetry={onRetry} />
         ) : (
           <Code state={auth as Exclude<Auth, 'need_setup' | 'ready'>} onState={onState} />
+        )}
+      </div>
+    </Shell>
+  )
+}
+
+/**
+ * Only the "create a new group" step, for an account that is already signed in (open /?newgroup).
+ * Useful to try group creation again, for example after leaving groups when Telegram said the account was full.
+ */
+export function NewGroupOnly({ progress }: { progress: AppState['index'] }) {
+  const [done, setDone] = useState(false)
+  return (
+    <Shell>
+      <div className="onboard-step" key={done ? 'done' : 'group'}>
+        {done ? (
+          <div className="onboard-card">
+            <h1>Group <em>created</em></h1>
+            <p className="onboard-lede">Keeps now sorts into the new group. You can find it in Telegram.</p>
+            <a className="btn btn-default" href="/">Back to Keeps</a>
+          </div>
+        ) : (
+          <GroupStep progress={progress} onDone={() => setDone(true)} />
         )}
       </div>
     </Shell>

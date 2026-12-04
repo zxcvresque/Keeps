@@ -41,6 +41,12 @@ const STEPS: Step[] = [
     body: 'This bar never hides: queued, verified and kept messages, and any cooldown Telegram asks for. Click it for the full breakdown and the dry-run switch.',
   },
   {
+    selector: '[data-tour="modes"]',
+    icon: 'check',
+    title: 'Dry run and Sender',
+    body: 'Dry run on: copies are made and checked, but nothing leaves Saved. Turn it off (Live) to let checked moves leave Saved. Sender shown: copies keep “Forwarded from” the original chat; hidden: they look sent by you. Tap either to change it.',
+  },
+  {
     selector: '[data-tour="settings"]',
     icon: 'gear',
     title: 'Mac blue, for focus',
@@ -76,6 +82,12 @@ const PHONE_STEPS: Step[] = [
     body: 'Open the menu for your chats, Groups of similar messages, and what you’ve already sorted, bookmarked or kept.',
   },
   {
+    selector: '[data-tour="modes"]',
+    icon: 'check',
+    title: 'Dry run and Sender',
+    body: 'Dry run on: copies are made and checked, but nothing leaves Saved. Turn it off (Live) to let checked moves leave Saved. Sender shown: copies keep “Forwarded from” the original chat; hidden: they look sent by you. Tap either to change it.',
+  },
+  {
     selector: '[data-tour="settings"]',
     icon: 'gear',
     title: 'Mac blue, for focus',
@@ -86,17 +98,12 @@ const PHONE_STEPS: Step[] = [
 /** A spotlight ring around the target, dimming the rest of the window via an oversized shadow. */
 function Spotlight({ rect }: { rect: DOMRect }) {
   const pad = 8
-  return (
-    <div
-      className="tour-ring"
-      style={{
-        top: rect.top - pad,
-        left: rect.left - pad,
-        width: rect.width + pad * 2,
-        height: rect.height + pad * 2,
-      }}
-    />
-  )
+  // Kept 4px inside the window, so on a phone (where the target spans the width) both sides of the ring show.
+  const left = Math.max(4, rect.left - pad)
+  const right = Math.min(window.innerWidth - 4, rect.right + pad)
+  const top = Math.max(4, rect.top - pad)
+  const bottom = Math.min(window.innerHeight - 4, rect.bottom + pad)
+  return <div className="tour-ring" style={{ top, left, width: right - left, height: bottom - top }} />
 }
 
 export function Tour({ onClose }: { onClose(): void }) {
