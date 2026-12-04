@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path'
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
-import { ENV_FIELDS, loadConfig, needsSetup, runSetup, writeEnv, type Config } from './config.ts'
+import { BIND, ENV_FIELDS, openBrowser, allowedHosts as hostRules, loadConfig, needsSetup, runSetup, writeEnv, type Config } from './config.ts'
 import { kvGet, kvSet, openDb } from './db.ts'
 import { DemoGateway, demoImage, seedDemo } from './demo.ts'
 import { FloodError, TgError, type Gateway } from './gateway.ts'
@@ -11,7 +11,7 @@ import { Pipeline } from './pipeline.ts'
 import { suggest } from './suggest.ts'
 import { aiConfig, aiKeys, AI_PRESETS, askKeeps, describeTopicText, checkKeys, suggestTopic, writeResource, type TopicContext } from './groq.ts'
 import { candidates, listRules, matches, migrateRules, unitsOf, RULE_MODES, type RuleKind, type RuleMode } from './rules.ts'
-import { Telegram } from './telegram.ts'
+import { Telegram, mapError } from './telegram.ts'
 
 const demo = process.argv.includes('--demo')
 // First run: no Telegram details yet. Serve the setup screen until they are saved, then start normally.
@@ -499,8 +499,7 @@ function ledgerCsv(): string {
 // ---------------------------------------------------------------- http
 const ffmpeg = Bun.which('ffmpeg')
 const json = (data: unknown, status = 200) => Response.json(data, { status })
-const allowedHosts = new Set([`127.0.0.1:${cfg.port}`, `localhost:${cfg.port}`, ...(cfg.dev ? ['localhost:5173', '127.0.0.1:5173'] : [])])
-const allowedOrigins = new Set([...allowedHosts].map((h) => `http://${h}`))
+const { hosts: allowedHosts, origins: allowedOrigins } = hostRules(cfg.port, cfg.dev)
 const dist = resolve(import.meta.dir, '../dist')
 
 function errorResponse(e: unknown): Response {
@@ -510,7 +509,7 @@ function errorResponse(e: unknown): Response {
 }
 
 const server = Bun.serve({
-  hostname: '127.0.0.1',
+  hostname: BIND,
   port: cfg.port,
   idleTimeout: 255,
   async fetch(req) {
@@ -828,19 +827,51 @@ const server = Bun.serve({
       if (p === '/api/backup' && req.method === 'POST') return json({ file: (backup(true) ?? '').split('/').pop(), dir: backupDir })
       if (p === '/api/backup') return json({ last: lastBackup(), dir: backupDir })
       if (p === '/api/cache' && req.method === 'POST') return json(media?.clearCache() ?? { bytes: 0, files: 0 })
-      if (p === '/api/cache') return json(media?.cacheSize() ?? { bytes: 0, files: 0 })
+      if (p === '/api/cache') return json({ ...(media?.cacheSize() ?? { bytes: 0, files: 0 }), device: hostDevice() })
+      if (p === '/api/group/photo' && req.method !== 'POST') {
+        // The current group's photo as Telegram has it now (read back after a change).
+        if (demo || !tg) return new Response(null, { status: 204 })
+        const bytes = await tg.groupPhoto()
+        return bytes ? new Response(new Uint8Array(bytes), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'no-store' } }) : new Response(null, { status: 204 })
+      }
       if (req.method !== 'POST') return json({ error: 'Not found' }, 404)
       // ---- writes
-      if (p === '/api/auth/phone') return json({ state: await tg!.sendCode((await body<{ phone: string }>()).phone) })
+      if (p === '/api/group/photo') {
+        // Sets the photo of the group Keeps already sorts into. A PNG/JPEG data URL (at most ~2 MB).
+        const m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(String((await body<{ dataUrl?: string }>()).dataUrl ?? ''))
+        if (!m || m[2]!.length > 2_800_000) return json({ error: 'The photo must be a PNG or JPEG under 2 MB.' }, 400)
+        if (demo) return json({ ok: true })
+        try {
+          await tg!.setGroupPhoto(Buffer.from(m[2]!, 'base64'))
+        } catch (e) {
+          return json({ error: `Telegram could not set the photo: ${String((e as Error)?.message ?? e)}` }, 400)
+        }
+        return json({ ok: true })
+      }
+      if (p === '/api/auth/phone') {
+        const phone = String((await body<{ phone: string }>()).phone ?? '')
+        if (!/^\+?\d[\d\s()-]{6,}$/.test(phone.trim())) return json({ error: 'That phone number does not look right. Start with + and the country code, like +44 7700 900123.', code: 'phone_invalid' }, 400)
+        try { return json({ state: await tg!.sendCode(phone) }) } catch (e) { return authError(e) }
+      }
+      if (p === '/api/auth/resend') {
+        try { return json({ state: await tg!.resendCode() }) } catch (e) { return authError(e) }
+      }
+      if (p === '/api/auth/restart') return json({ state: tg!.restartLogin() })
       if (p === '/api/auth/code') {
-        const state = await tg!.signIn((await body<{ code: string }>()).code)
-        if (state === 'ready') void onReady()
-        return json({ state })
+        const code = String((await body<{ code: string }>()).code ?? '').replace(/\D/g, '')
+        if (code.length < 5) return json({ error: 'The code is 5 or 6 digits. Check the message from Telegram.', code: 'code_short' }, 400)
+        try {
+          const state = await tg!.signIn(code)
+          if (state === 'ready') void onReady()
+          return json({ state })
+        } catch (e) { return authError(e) }
       }
       if (p === '/api/auth/password') {
-        const state = await tg!.checkPassword((await body<{ password: string }>()).password)
-        if (state === 'ready') void onReady()
-        return json({ state })
+        try {
+          const state = await tg!.checkPassword((await body<{ password: string }>()).password)
+          if (state === 'ready') void onReady()
+          return json({ state })
+        } catch (e) { return authError(e) }
       }
       if (p === '/api/group/create') {
         // First run: Keeps makes the forum group itself. The photo arrives as a PNG/JPEG data URL (at most ~2 MB).
@@ -1007,4 +1038,36 @@ const cleanup = () => {
 }
 process.on('exit', cleanup)
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(sig, () => process.exit(0))
-if (!process.argv.includes('--no-open') && process.platform === 'darwin') Bun.spawn(['open', link])
+openBrowser(link)
+
+/** What the computer running Keeps is called in plain words, for "kept on your Mac". Unknown: just "device". */
+function hostDevice(): string {
+  switch (process.platform as string) {
+    case 'darwin': return 'Mac'
+    case 'win32': return 'PC'
+    case 'linux': return process.env.ANDROID_ROOT || process.env.PREFIX?.includes('com.termux') ? 'phone' : 'computer'
+    case 'android': return 'phone'
+    default: return 'device'
+  }
+}
+
+/** Telegram's sign-in errors in plain words, each with a code the sign-in screen can act on. */
+function authError(e: unknown): Response {
+  const err = mapError(e)
+  if (err instanceof FloodError) {
+    const mins = Math.ceil(err.seconds / 60)
+    return json({ error: `Too many tries. Telegram asks you to wait ${err.seconds < 120 ? `${err.seconds} seconds` : `about ${mins} minutes`} before trying again.`, code: 'flood', seconds: err.seconds }, 429)
+  }
+  const text = err.message
+  const say = (error: string, code: string) => json({ error, code }, 400)
+  if (/PHONE_CODE_INVALID|PHONE_CODE_EMPTY/.test(text)) return say('That code is not right. Check the newest message from Telegram and try again.', 'code_invalid')
+  if (/PHONE_CODE_EXPIRED/.test(text)) return say('That code has expired. Send a new one.', 'code_expired')
+  if (/PASSWORD_HASH_INVALID/.test(text)) return say('Wrong password. It is your Telegram cloud password (two-step verification).', 'password_invalid')
+  if (/PHONE_NUMBER_INVALID|PHONE_NUMBER_UNOCCUPIED/.test(text)) return say('Telegram does not know this number. Check it, starting with + and the country code.', 'phone_invalid')
+  if (/PHONE_NUMBER_BANNED|USER_DEACTIVATED/.test(text)) return say('Telegram has blocked this number, so Keeps cannot sign in with it.', 'phone_banned')
+  if (/PHONE_NUMBER_FLOOD|PHONE_PASSWORD_FLOOD/.test(text)) return say('Too many tries for this number. Wait a while, then try again.', 'flood')
+  if (/API_ID_INVALID|API_ID_PUBLISHED_FLOOD/.test(text)) return say('Telegram did not accept the API ID and hash. Check them on my.telegram.org.', 'api_invalid')
+  if (/AUTH_RESTART|PHONE_CODE_HASH_EMPTY|SESSION_EXPIRED/.test(text)) return say('Telegram asked to start over. Send a new code.', 'code_expired')
+  if (/timed? ?out|ECONN|network|fetch failed/i.test(text)) return say('Could not reach Telegram. Check your internet connection and try again.', 'network')
+  return say(`Telegram could not sign in: ${text}`, 'unknown')
+}

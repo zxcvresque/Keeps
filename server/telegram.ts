@@ -125,6 +125,19 @@ export class Telegram implements Gateway {
     return this.authState
   }
 
+  /** Ask Telegram for a fresh code for the same number (after a wrong or expired one). */
+  async resendCode(): Promise<AuthState> {
+    if (!this.phone) return (this.authState = 'need_phone')
+    return this.sendCode(this.phone)
+  }
+
+  /** Back to the phone-number step, to use a different number. */
+  restartLogin(): AuthState {
+    this.phone = ''
+    this.phoneCodeHash = ''
+    return (this.authState = 'need_phone')
+  }
+
   async checkPassword(password: string): Promise<AuthState> {
     const me = await this.client.checkPassword(password)
     this.meId = String(me.id)
@@ -169,6 +182,12 @@ export class Telegram implements Gateway {
 
   async setGroupPhoto(photo: Uint8Array): Promise<void> {
     await this.client.setChatPhoto({ chatId: this.cfg.targetGroupId, type: 'photo', media: photo })
+  }
+
+  /** The group's current photo in full size, fresh from Telegram (null when it has none). */
+  async groupPhoto(): Promise<Uint8Array | null> {
+    const chat = await this.client.getChat(this.cfg.targetGroupId)
+    return chat.photo ? new Uint8Array(await this.client.downloadAsBuffer(chat.photo.big)) : null
   }
 
   private async groupChannel(): Promise<tl.RawInputChannel> {
