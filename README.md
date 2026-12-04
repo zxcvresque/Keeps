@@ -4,6 +4,7 @@
 
 <p align="center">
   <img alt="Runs locally" src="https://img.shields.io/badge/runs-locally-30d158?style=for-the-badge">
+  <img alt="Lightweight: about 90 MB RAM" src="https://img.shields.io/badge/RAM-~90_MB-86e7b8?style=for-the-badge">
   <img alt="Telegram" src="https://img.shields.io/badge/Telegram-MTProto-26A5E4?style=for-the-badge&logo=telegram&logoColor=white">
   <img alt="Bun" src="https://img.shields.io/badge/Bun-runtime-f472b6?style=for-the-badge&logo=bun&logoColor=white">
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black">
@@ -38,11 +39,14 @@
 | 🌗 **Light & dark** | An animated theme switch, glass topic folders, and Reduce motion in Settings. |
 | 🔄 **Stays current** | New saves appear on their own (checked every minute and when you return to the window). |
 | 💾 **Backups** | A daily copy of your decisions, topics and ledger (last 7 kept, never the Telegram session); "Back up now" in Settings. |
+| 🪶 **Lightweight** | About 90 MB of RAM and near-zero CPU when idle. Your index and decisions take a few MB; the media preview cache is capped at 2 GB and can be cleared anytime. Fine on a 512 MB VPS. |
 | 🐢 **Polite pacing** | One write about every 2 s, and `FLOOD_WAIT` is respected exactly. Indexing 5,000 messages takes about 51 requests. |
 
 ## 🚀 Quick start
 
-> Needs [Bun](https://bun.sh) 1.1+ and a Telegram account. Runs on macOS, Linux and Windows (WSL).
+> Needs [Bun](https://bun.sh) 1.1+, [Git](https://git-scm.com) and a Telegram account. Runs on macOS, Linux and Windows (natively, no WSL).
+>
+> No Bun yet? macOS / Linux: `curl -fsSL https://bun.sh/install | bash` · Windows (PowerShell): `powershell -c "irm bun.sh/install.ps1 | iex"`
 
 ```bash
 git clone https://github.com/zxcvresque/Keeps.git && cd Keeps
@@ -56,16 +60,15 @@ bun install
 bun start
 ```
 
-Open **http://127.0.0.1:5317**. On the first run, Keeps asks for three things, then signs you in to Telegram:
+Open **http://127.0.0.1:5317**. The first run walks you through it:
 
-1. **API ID** and **API hash** from <https://my.telegram.org> → API development tools.
-2. **Target group ID**: your forum supergroup, Bot API style (`-100…`). In that group:
-   - Topics are turned on;
-   - you can manage topics (admin with "Manage Topics");
-   - slow mode is off.
-3. **Phone → code → 2FA password** (if you have one). You type them, and they go only to Telegram.
+1. **API ID** and **API hash** from <https://my.telegram.org> → API development tools (create an app; any name, platform Web).
+2. **Phone → code → 2FA password** (if you have one). You type them, and they go only to Telegram.
+3. **Your group:** Keeps creates a forum group for you (name and photo are yours to pick), or uses one you already have.
 
-The three values are saved to `.env` (owner-only). You can also fill `.env` by hand from `.env.example` beforehand.
+**No config files to write.** Everything is set up in the browser, and later changed in **Settings → Configuration**. Keeps saves it for you in an owner-only `.env`. (Prefer files? `.env.example` lists every option.)
+
+> Want it on a server, reachable from your phone? See [Run it on a server](#-run-it-on-a-server-vps).
 
 ### Try it without an account
 
@@ -86,7 +89,55 @@ Synthetic chats and a fake Telegram, so you can safely click around.
 | **Other port** | `PORT=5318 bun start` | http://127.0.0.1:5318 |
 | **Landing page** | `python3 landing/build.py` → open `landing/keeps.html` | file / any static server |
 
-**Desktop shortcut (macOS):** a `.command` file containing `cd /path/to/Keeps && bun start` starts it with a double-click.
+**Desktop shortcut:** on macOS, a `.command` file containing `cd /path/to/Keeps && bun start`; on Windows, a `Keeps.bat` file containing `cd /d C:\path\to\Keeps && bun start`. Double-click it to start Keeps, and the browser opens by itself.
+
+## 🌐 Run it on a server (VPS)
+
+One script sets up everything with Docker: the app, HTTPS, a login page, and the address. It works on any Linux VPS (Ubuntu, Debian, Fedora, Alpine…). Keeps itself runs in about 90 MB of RAM; 1 GB is recommended only for the one-time build (add swap on a 512 MB box). Plan for about 3.5 GB of disk: 1 GB for the Docker images, and up to 2 GB for the preview cache.
+
+```bash
+git clone https://github.com/zxcvresque/Keeps.git && cd Keeps && sudo ./deploy/install.sh
+```
+
+The script installs Docker if it's missing, then asks how you want to open Keeps, with step-by-step help for each answer:
+
+| Option | You need | What happens |
+| --- | --- | --- |
+| **1 · DuckDNS** (no domain) | A free account at [duckdns.org](https://www.duckdns.org): a subdomain and its token | `yourname.duckdns.org` points at the server and is kept up to date. Caddy gets an HTTPS certificate. Opens ports 80 and 443. |
+| **2 · Cloudflare Tunnel** (your domain) | A domain on Cloudflare and a tunnel token from **Zero Trust → Networks → Tunnels** (public hostname → `HTTP` · `caddy:80`) | No open ports at all. Traffic comes in through Cloudflare. |
+| **3 · Own domain, direct** | An `A` record pointing at the server (DNS only, not proxied) | Caddy gets an HTTPS certificate. Opens ports 80 and 443. |
+| **4 · Private** | Nothing | Nothing public. Use an SSH tunnel: `ssh -N -L 5317:127.0.0.1:5317 you@server`, then open http://127.0.0.1:5317. |
+
+Options 1–3 put a **login** in front of Keeps (a username and password you choose, or a generated one). It's needed: whoever opens the page can act on your Telegram account. The script checks every answer: the DuckDNS token works, the DNS points at this server, ports 80/443 are free, the firewall (ufw/firewalld) is open, and the site answers over HTTPS once it starts. Then it prints the address.
+
+Then, in the browser, sign in to Telegram as in [Quick start](#-quick-start). No `.env` to write on the server either: the web page takes care of it.
+
+**Later:**
+
+```bash
+sudo ./deploy/install.sh update
+```
+
+| Command | Does |
+| --- | --- |
+| `sudo ./deploy/install.sh` | Run again to change the address or mode (keeps your data) |
+| `… update` | Pull the latest code and rebuild |
+| `… status` / `… logs` | What's running, and the logs |
+| `… password` | New web login |
+| `… restart` / `… stop` | Restart or stop |
+| `… uninstall` | Remove the containers; asks separately before erasing data |
+
+Your Telegram session, settings and index live in the Docker volume `keeps_keeps-data`, never in the image or the repo. Deploy settings (tokens, password hash) are in `.deploy/`, owner-only and git-ignored.
+
+**Unattended:** set `KEEPS_MODE` (`duckdns`, `cloudflare`, `domain`, `private`) plus `DUCKDNS_SUBDOMAIN`/`DUCKDNS_TOKEN`, `KEEPS_DOMAIN`, `TUNNEL_TOKEN`, `KEEPS_USER`/`KEEPS_PASSWORD` and `KEEPS_YES=1`, and the script asks nothing.
+
+**By hand** (without the script):
+
+```bash
+docker compose up -d --build
+```
+
+That runs only Keeps, on `127.0.0.1:5317` of the server. Use the SSH tunnel above, or add your own reverse proxy and list its host name in `ALLOWED_HOSTS`.
 
 ## 🔁 How a move works
 
@@ -160,23 +211,28 @@ AI_API_KEYS="key-one, key-two"   # several keys rotate when one hits its limit
 
 Model names change over time; override them with `AI_MODEL` / `AI_VISION_MODEL`. The older `GROQ_API` variable still works.
 
-## ⚙️ Config (`.env`)
+## ⚙️ Config
+
+You don't need to edit anything by hand: every setting below is in **Settings → Configuration** in the app. They're stored in `.env` (or `/data/.env` in Docker) for you.
 
 | Variable | Default | |
 | --- | --- | --- |
 | `TG_API_ID`, `TG_API_HASH` | — | From my.telegram.org (or entered on first run) |
-| `TARGET_GROUP_ID` | — | Forum supergroup id, `-100…` |
+| `TARGET_GROUP_ID` | — | Forum supergroup id, `-100…` (set for you when Keeps creates the group) |
 | `GRACE_SECONDS` | `120` | Wait between a verified copy and deleting from Saved |
 | `WRITE_INTERVAL_MS` | `2000` | Starting gap between writes; adapts to flood waits |
 | `DRY_RUN` | on | Starting mode on the very first run only (`0` = live) |
 | `DATA_DIR` | `~/.tg-saved-sorter` | Session, index, media cache (2 GB cap) |
 | `PORT` | `5317` | Local port, bound to 127.0.0.1 only |
+| `HOST` | `127.0.0.1` | Address to listen on (`0.0.0.0` inside Docker) |
+| `ALLOWED_HOSTS` | — | Extra host names allowed through a reverse proxy, comma-separated (e.g. `keeps.example.com`) |
+| `ENV_FILE` | `./.env` | Where settings are read and saved (`/data/.env` in Docker) |
 | `AI_PROVIDER` | `groq` | `groq`, `gemini`, `openai`, `openrouter` |
 | `AI_API_KEYS` | — | Optional, comma-separated keys (`GROQ_API` also accepted) |
 | `AI_MODEL`, `AI_VISION_MODEL` | per provider | Override the model ids |
 | `AI_BASE_URL` | per provider | Any OpenAI-compatible endpoint |
 
-Everything in this table can also be edited in **Settings → Configuration**. Secrets there are write-only: the screen shows that a key is set (and its last 4 characters), never the key itself. Telegram and pacing changes apply after a restart; AI changes apply at once.
+Secrets in Settings are write-only: the screen shows that a key is set (and its last 4 characters), never the key itself. Telegram and pacing changes apply after a restart; AI changes apply at once.
 
 **Forwarding without the sender's name:** in Settings, turn off **Show original sender** and copies arrive as sent by you, with no "Forwarded from" line. The fifth check then confirms the copy carries no sender instead.
 
@@ -185,6 +241,7 @@ The move ledger (a CSV with links to every copy) downloads from the toolbar.
 ## 🔒 Security
 
 - **Local only:** the server binds to `127.0.0.1` and rejects any request whose Host or Origin isn't itself. No other website in your browser can drive it, and nothing outside your device can reach it. There's no per-visit token, so other programs already running on your device can reach the API, like any local dev server.
+- **On a server:** the container listens only on the server's own `127.0.0.1:5317`. The public address goes through Caddy, which adds HTTPS and a login, and Keeps still refuses any Host it wasn't told about (`ALLOWED_HOSTS`). Never publish port 5317 directly.
 - **One server per data folder:** a second copy refuses to start, so moves can't run twice.
 - **Session file:** `session.sqlite` (mode 600) in the data dir is full access to your account. Never commit or share it. `.env` is owner-only as well.
 
