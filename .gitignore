@@ -22,3 +22,6 @@ CLAUDE.md
 docs/designs/
 docs/wireframe.*
 docs/logo/
+
+# Server settings written by deploy/install.sh (holds tokens)
+.deploy/

@@ -1,0 +1,66 @@
+# Started by deploy/install.sh, which writes .deploy/compose.env and .deploy/Caddyfile.
+# By hand: docker compose --env-file .deploy/compose.env up -d --build
+#
+# Profiles (COMPOSE_PROFILES in .deploy/compose.env):
+#   (none)   Keeps only, on 127.0.0.1:5317 of the server. Reach it through an SSH tunnel.
+#   https    + Caddy: automatic HTTPS on ports 80/443 and a login, for a name that points at this server.
+#   duckdns  + keeps a free yourname.duckdns.org pointing at this server's IP. Used together with https.
+#   tunnel   + Cloudflare Tunnel to your own domain. No open ports; Caddy still asks for the login.
+services:
+  keeps:
+    build: .
+    image: keeps:local
+    restart: unless-stopped
+    environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - keeps-data:/data
+    ports:
+      - "127.0.0.1:${KEEPS_PORT:-5317}:5317"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    profiles: ["https", "tunnel"]
+    depends_on: [keeps]
+    ports:
+      - "${CADDY_BIND:-0.0.0.0}:80:80"
+      - "${CADDY_BIND:-0.0.0.0}:443:443"
+    volumes:
+      - ./.deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  duckdns:
+    image: alpine:3
+    restart: unless-stopped
+    profiles: ["duckdns"]
+    environment:
+      DUCKDNS_SUBDOMAIN: ${DUCKDNS_SUBDOMAIN:-}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:-}
+    # Refreshes the DuckDNS record every 5 minutes, so the name follows the server if its IP changes.
+    command:
+      - sh
+      - -c
+      - |
+        apk add --no-cache curl >/dev/null
+        while true; do
+          r=$$(curl -fsS --max-time 20 "https://www.duckdns.org/update?domains=$$DUCKDNS_SUBDOMAIN&token=$$DUCKDNS_TOKEN&ip=" || echo FAIL)
+          echo "$$(date -u +%FT%TZ) duckdns update: $$r"
+          sleep 300
+        done
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    depends_on: [caddy]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+
+volumes:
+  keeps-data:
+  caddy-data:
+  caddy-config:
